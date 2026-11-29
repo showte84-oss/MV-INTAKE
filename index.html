@@ -53,7 +53,8 @@
   <header class="bg-slate-950 text-white sticky top-0 z-40 shadow-md">
     <!-- Row 1: VESSEL DETAIL Title -->
     <div class="max-w-7xl mx-auto px-3 pt-2 pb-1 border-b border-slate-900 flex items-center justify-between">
-      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES</span>
+      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES <small style="font-size:9px;opacity:.65">v5</small></span>
+      <button type="button" id="btnHeaderSave" onclick="handleSaveButton()" class="ml-auto mr-2 h-8 px-3 rounded-lg bg-emerald-500 active:bg-emerald-600 text-slate-950 text-[11px] font-black" title="Save &amp; Backup">💾 SAVE</button>
       <span id="badgeOrgCode" class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SECURE</span>
     </div>
 
@@ -136,8 +137,9 @@
       <div class="text-center pt-1">
         <label class="text-[11px] text-slate-500 font-semibold cursor-pointer hover:text-cyan-700 underline">
           ရှိပြီးသား Backup (.json) ကို ပြန်သွင်းမယ်
-          <input type="file" id="inputSetupRestore" accept=".json,application/json" class="hidden" onchange="restoreSystemData(event)">
+          <input type="file" id="inputSetupRestore" accept=".json,.txt,application/json,text/plain" class="hidden" onchange="restoreSystemData(event)">
         </label>
+        <button type="button" onclick="openSaveModal(true)" class="w-full mt-2 h-11 rounded-xl border border-emerald-400 text-emerald-700 bg-emerald-50 text-xs font-extrabold">📋 Backup စာသားဖြင့် Restore</button>
       </div>
     </div>
   </div>
@@ -210,7 +212,7 @@
             <label class="w-full flex items-center space-x-3 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer">
               <i class="fa-solid fa-upload w-5 text-emerald-600 text-sm"></i>
               <span>Restore Data (Import JSON)</span>
-              <input type="file" id="fileRestore" accept=".json" onchange="restoreSystemData(event)" class="hidden">
+              <input type="file" id="fileRestore" accept=".json,.txt,application/json,text/plain" onchange="restoreSystemData(event)" class="hidden">
             </label>
           </div>
 
@@ -406,6 +408,11 @@
             <label id="lblHatchRange" class="block text-[11px] font-bold text-slate-600 uppercase mb-1.5">Select Hatch Number (H1 - H5)</label>
             <div id="hatchButtons" class="grid gap-1.5 sm:gap-2"></div>
             <input type="hidden" id="inputHatch" value="1">
+            <div class="mt-2.5 rounded-xl border border-cyan-300 bg-cyan-50 p-2.5">
+              <label id="lblInspector" for="inputInspector" class="block text-[11px] font-extrabold text-cyan-900 uppercase mb-1">Inspector Name — H-1</label>
+              <input type="text" id="inputInspector" maxlength="80" autocomplete="off" oninput="onInspectorInput()" placeholder="Inspector အမည် ရိုက်ထည့်ပါ" class="w-full h-11 bg-white border border-cyan-400 rounded-xl px-3 font-bold text-slate-800">
+              <p class="mt-1 text-[10px] text-cyan-800">Hatch နဲ့ Shift အလိုက် နောက်ဆုံးသွင်းထားတဲ့ အမည် အလိုလို ပေါ်ပါမယ်။ လူပြောင်းရင် ပြင်ပါ။</p>
+            </div>
           </div>
 
           <!-- OPERATION TIME & 24-HR CLOCK PICKER -->
@@ -726,6 +733,42 @@
 
   <!-- MODALS -->
 
+  <!-- SAVE & BACKUP MODAL -->
+  <div id="modalSave" class="hidden fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4" style="z-index:100">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full flex flex-col shadow-2xl overflow-hidden" style="max-height:92vh">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <span class="font-bold text-sm">💾 Save &amp; Backup</span>
+        <button type="button" onclick="closeSaveModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300" aria-label="Close">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-4">
+        <div id="saveSection" class="space-y-2.5">
+          <div id="saveStatus" class="hidden"></div>
+          <p class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">ဖုန်းထဲ သိမ်းထားရုံနဲ့ <b>Backup မဟုတ်သေးပါ</b>။ App ဖျက်ရင် (သို့) Clear data လုပ်ရင် ပျောက်ပါမယ်။ အောက်က နည်းတစ်ခုနဲ့ app အပြင်မှာ မိတ္တူထားပါ။</p>
+          <button type="button" onclick="copyBackupText()" class="w-full h-12 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">📋 Backup စာသား Copy</button>
+          <button type="button" id="btnShareBackup" onclick="shareBackupFile()" class="w-full h-11 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">📤 Backup ဖိုင် Share</button>
+          <button type="button" onclick="downloadBackupFromSaveModal()" class="w-full h-11 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">⬇ Backup ဖိုင် Download</button>
+          <button type="button" id="btnPreviousData" onclick="copyPreviousData()" class="w-full h-10 rounded-xl border border-slate-300 text-slate-600 text-[11px] font-bold">↩ နောက်ဆုံး Restore မလုပ်ခင်က data ကို Copy</button>
+          <a id="linkBackupFile" class="hidden w-full rounded-xl border-2 border-dashed border-cyan-500 bg-cyan-50 text-cyan-900 text-xs font-extrabold text-center p-3 break-all"></a>
+          <div id="backupStatus" class="hidden"></div>
+          <div id="wrapBackupOutput" class="hidden space-y-1.5">
+            <textarea id="txtBackupOutput" readonly rows="3" class="w-full border border-slate-300 rounded-xl p-2 font-mono break-all select-text" style="user-select:text" aria-label="Backup text"></textarea>
+            <button type="button" onclick="selectBackupText()" class="text-[11px] font-bold text-cyan-700 underline">အားလုံးရွေး</button>
+          </div>
+          <p class="text-[10px] text-rose-700 font-semibold">⚠ Backup ထဲမှာ user access key တွေနဲ့ Cloud URL ပါပါတယ်။ Group chat ထဲ မပို့ပါနဲ့။</p>
+        </div>
+        <div class="space-y-2 border-t border-slate-200 pt-3">
+          <h4 class="text-xs font-extrabold text-slate-800 uppercase">စာသားဖြင့် စစ်ဆေး / Restore</h4>
+          <textarea id="txtBackupRestore" rows="3" placeholder="SGSBK1:... စာသားကို ဒီမှာ Paste လုပ်ပါ" class="w-full border border-slate-300 rounded-xl p-2 font-mono select-text" style="user-select:text" aria-label="Paste backup text"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="checkPastedBackup()" class="h-11 rounded-xl bg-cyan-600 text-white text-xs font-extrabold">စစ်ဆေးရန်</button>
+            <button type="button" onclick="restorePastedBackup()" class="h-11 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Restore</button>
+          </div>
+          <div id="restoreStatus" class="hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- TAB SETTINGS MODAL -->
   <div id="modalTabSettings" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeTabSettings()">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
@@ -846,6 +889,7 @@
           <div><label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Unit</label><select id="adminEditUnit" onchange="updateAdminEditUnit()" class="w-full h-11 bg-slate-50 border border-slate-300 rounded-xl px-3 font-bold text-slate-800"><option value="Bags">Bags (အိတ်)</option><option value="KG">Kg</option><option value="MT">MT</option><option value="Pcs">Pcs</option><option value="Bundle">Bundle</option><option value="Other">Other</option></select></div>
         </div>
         <div id="wrapperAdminEditOtherUnit" class="hidden"><label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Custom Unit</label><input type="text" id="adminEditOtherUnit" placeholder="Enter custom unit..." class="w-full h-10 bg-slate-50 border border-slate-300 rounded-xl px-3 text-xs"></div>
+        <div><label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Inspector Name</label><input type="text" id="adminEditInspector" maxlength="80" class="w-full h-10 bg-slate-50 border border-slate-300 rounded-xl px-3 text-xs"></div>
         <div><label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Remarks</label><input type="text" id="adminEditRemarks" placeholder="Notes..." class="w-full h-10 bg-slate-50 border border-slate-300 rounded-xl px-3 text-xs"></div>
         <div class="flex items-center space-x-2 pt-1">
           <button type="submit" class="flex-1 h-11 bg-cyan-600 active:bg-cyan-700 text-white rounded-xl font-extrabold shadow-xs">Save Changes</button>
@@ -1048,7 +1092,7 @@
     }
     function matchesSearch(r, q, extra) {
       if (!q) return true;
-      return [r.date, r.shift, r.boatName, r.shipper, r.checkerName, 'H-' + r.hatch, r.remarks, extra].join(' ').toLowerCase().includes(q.trim().toLowerCase());
+      return [r.date, r.shift, r.boatName, r.shipper, r.checkerName, r.inspectorName, 'H-' + r.hatch, r.remarks, extra].join(' ').toLowerCase().includes(q.trim().toLowerCase());
     }
     function runAllRecordsSearch() { renderAllRecordsTable(); }
     function runAttendanceSearch() { renderAttendanceTable(); }
@@ -1431,6 +1475,7 @@
         const clients=document.getElementById('menuBtnShippers'); if(clients) clients.style.display='';
       }
       applyTabLayout();
+      document.getElementById('btnHeaderSave').style.display = isGuest ? 'none' : '';
       applyGuestUiLocks();
     }
 
@@ -1973,7 +2018,7 @@
       const rec = {
         id: recId || 'R-'+Date.now(), boatId: b.id, boatName: b.name, jobNo: String((existingRecord?.jobNoScopeVersion===1 ? existingRecord.jobNo : getClientJobNo(s,b.id)) || '').trim(), jobNoScopeVersion: 1, date: document.getElementById('inputDate').value, shift: document.getElementById('inputShift').value, shipper: s,
         hatch: parseInt(document.getElementById('inputHatch').value), unit: unit, unitCustom: unitCustom, weightOpt: document.getElementById('selectWeightOpt').value, otherKg: parseFloat(document.getElementById('inputOtherKg').value)||50,
-        dTotal: dTotal, totalKgs: totalKgs, totalTons: totalKgs/1000, remarks: document.getElementById('inputRemarks').value,
+        dTotal: dTotal, totalKgs: totalKgs, totalTons: totalKgs/1000, remarks: document.getElementById('inputRemarks').value, inspectorName: document.getElementById('inputInspector').value.trim(),
         commencedTime: document.getElementById('inputCommencedTime').value, completedTime: document.getElementById('inputCompletedTime').value, stoppages: getStops('memberStoppagesList'), updatedAt: Date.now()
       };
 
@@ -1985,6 +2030,7 @@
         rec.checkerId = appData.currentUser.id; rec.checkerName = appData.currentUser.name; appData.records.unshift(rec);
         pushSystemNotification(`${appData.currentUser.name} added ${formatDecimal3(dTotal)} ${unit} to Hatch ${rec.hatch}.`);
       }
+      delete inspectorDrafts[inspectorSlot()];
       saveData(); cancelEditing(); renderAll(); showToast('Saved');
     }
 
@@ -1995,7 +2041,7 @@
       const dTotal = parseFloat(document.getElementById('adminEditDTotal').value)||0; const unit = document.getElementById('adminEditUnit').value; const unitCustom = unit === 'Other' ? document.getElementById('adminEditOtherUnit').value.trim() : ''; const oldRec = appData.records[idx]; const selectedShipper=document.getElementById('adminEditShipper').value; const jobNo=oldRec.shipper===selectedShipper&&oldRec.jobNoScopeVersion===1?oldRec.jobNo:getClientJobNo(selectedShipper,oldRec.boatId); const oldWeight = oldRec.unit === 'Bags' ? Number(oldRec.totalKgs || 0) / Number(oldRec.dTotal || 1) : getBoatBagWeightKg(appData.boats.find(b => b.id === oldRec.boatId)); const totalKgs = unit==='KG' ? dTotal : (unit==='MT' ? dTotal * 1000 : (unit==='Bags' ? dTotal * (Number.isFinite(oldWeight) && oldWeight > 0 ? oldWeight : 50) : 0));
       appData.records[idx] = {
         ...appData.records[idx], date: document.getElementById('adminEditDate').value, shift: document.getElementById('adminEditShift').value, hatch: parseInt(document.getElementById('adminEditHatch').value),
-        shipper: selectedShipper, jobNo: String(jobNo||'').trim(), jobNoScopeVersion: 1, dTotal: dTotal, unit: unit, unitCustom: unitCustom, totalKgs: totalKgs, totalTons: totalKgs/1000, remarks: document.getElementById('adminEditRemarks').value,
+        shipper: selectedShipper, jobNo: String(jobNo||'').trim(), jobNoScopeVersion: 1, dTotal: dTotal, unit: unit, unitCustom: unitCustom, totalKgs: totalKgs, totalTons: totalKgs/1000, remarks: document.getElementById('adminEditRemarks').value, inspectorName: document.getElementById('adminEditInspector').value.trim(),
         commencedTime: document.getElementById('adminEditCommenced').value, completedTime: document.getElementById('adminEditCompleted').value, stoppages: getStops('adminStoppagesList'), lastModifiedBy: appData.currentUser.name, updatedAt: Date.now()
       };
       saveData(); closeAdminEditModal(); renderAll(); showToast('Updated');
@@ -2474,6 +2520,7 @@
       const has = re => re.test(q);
       if (has(/stop|delay|ရပ်နား|ရပ်ဆိုင်း|ရပ်ချိန်|ရပ်ခဲ့/)) return 'stoppage';
       if (has(/job\s*(no|number)|အလုပ်နံပါတ်/)) return 'jobno';
+      if (has(/inspector|inspection|စစ်ဆေးသူ/)) return 'inspector';
       if (has(/tally|checker|sampl|ဘယ်သူ/)) return 'checker';
       if (has(/balance|remain|ကျန်|progress|percent|ရာခိုင်နှုန်း|%|target|ပြီးစီး|ကျော်/)) return (f.client || has(/client|company|ကုမ္ပဏီ/)) ? 'clientBalance' : 'vesselBalance';
       if (has(/(hatch|ဟက်ချ်)\s*(အလိုက်|တွေ|wise|breakdown|summary)|(by|each|per|which)\s*hatch|ဘယ်\s*(hatch|ဟက်ချ်)/)) return 'hatch';
@@ -2513,7 +2560,7 @@
         if (hasFilter || f.boat) intent = 'total';
         else {
           const words = f.text.split(/\s+/).filter(w => w.length > 2);
-          found = words.length ? found.filter(r => words.some(w => `${r.remarks||''} ${r.checkerName||''}`.toLowerCase().includes(w))) : [];
+          found = words.length ? found.filter(r => words.some(w => `${r.remarks||''} ${r.checkerName||''} ${r.inspectorName||''}`.toLowerCase().includes(w))) : [];
           if (!found.length) return reply('ဒီမေးခွန်းကို နားမလည်သေးပါ။ Ready-made မေးခွန်းကို ရွေးပါ၊ သို့မဟုတ် balance၊ Hatch နံပါတ်၊ Client အမည်၊ ရက်စွဲ (DD/MM/YYYY) ထည့်မေးပါ။', { follow: ['Vessel balance ဘယ်လောက် ကျန်သေးလဲ', 'အကျဉ်းချုပ် ပြပါ'] });
           intent = 'records';
         }
@@ -2552,6 +2599,10 @@
       }
       if (intent === 'shift') return out(totalLine, { table: assistantBreakdown('Shift', ['Day', 'Night'].map(s => [s, found.filter(r => s === 'Day' ? r.shift === 'Day' : r.shift !== 'Day')])), follow: ['Hatch အလိုက် ပြပါ', 'ရက်အလိုက် ပြပါ'] });
       if (intent === 'client') return out(totalLine, { table: assistantBreakdown('Client', [...assistantGroup(found, r => r.shipper || '—')]), follow: ['Client အားလုံးရဲ့ balance ပြပါ'] });
+      if (intent === 'inspector') {
+        const groups = [...assistantGroup(found, r => `H-${r.hatch}\u0000${r.inspectorName || 'အမည် မထည့်ထား'}`)].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+        return out(totalLine, { table: { head: ['Hatch', 'Inspector', 'MT'], rows: groups.map(([k, list]) => [...k.split('\u0000'), formatDecimal3(assistantTons(list))]) } });
+      }
       if (intent === 'checker') return out(totalLine, { table: assistantBreakdown('Tally / Sample', [...assistantGroup(found, r => r.checkerName || '—')]) });
       if (intent === 'daily') {
         const days = [...assistantGroup(found, r => r.date)];
@@ -2592,7 +2643,7 @@
         { id: 'hatch', label: '📦 Hatch', items: ['Hatch အလိုက် ပြပါ', ...hatches.map(n => `Hatch ${n} စုစုပေါင်း ဘယ်လောက်လဲ`)] },
         { id: 'shift', label: '☀️ Day/Night', items: ['Day နဲ့ Night နှိုင်းယှဉ်ပြပါ', 'Day shift စုစုပေါင်း ဘယ်လောက်လဲ', 'Night shift စုစုပေါင်း ဘယ်လောက်လဲ'] },
         { id: 'date', label: '📅 ရက်စွဲ', items: ['ဒီနေ့ စုစုပေါင်း ဘယ်လောက်လဲ', 'မနေ့က စုစုပေါင်း ဘယ်လောက်လဲ', ...(latest ? [`${latest} Hatch အလိုက် ပြပါ`, `${latest} မှတ်တမ်းစာရင်း ပြပါ`, `${latest} Day နဲ့ Night နှိုင်းယှဉ်ပြပါ`] : [])] },
-        { id: 'ops', label: '⏱️ ရပ်နား/Tally', items: ['ရပ်နားချိန် စုစုပေါင်း ဘယ်လောက်လဲ', 'ဒီနေ့ ရပ်နားချိန် ဘယ်လောက်လဲ', 'Tally အလိုက် ပြပါ'] }
+        { id: 'ops', label: '⏱️ ရပ်နား/Tally', items: ['ရပ်နားချိန် စုစုပေါင်း ဘယ်လောက်လဲ', 'ဒီနေ့ ရပ်နားချိန် ဘယ်လောက်လဲ', 'Tally အလိုက် ပြပါ', 'Hatch အလိုက် Inspector ပြပါ'] }
       ];
     }
     function assistantRecentKey() { return ASSIST_RECENT_PREFIX + (appData.currentUser?.id || 'local'); }
@@ -2723,7 +2774,7 @@
       myLogs.forEach(r => {
         const tr = document.createElement('tr'); tr.className = 'border-b hover:bg-slate-50';
         const actions = ['MEMBER','GUEST'].includes(appData.currentUser.role) ? '<span class="text-[10px] text-slate-400">View only</span>' : `<button onclick="editRecord('${r.id}')" class="text-cyan-600 mr-2" aria-label="Edit record"><i class="fa-solid fa-pen"></i></button><button onclick="deleteRecord('${r.id}')" class="text-rose-500" aria-label="Delete record"><i class="fa-solid fa-trash"></i></button>`;
-        tr.innerHTML = `<td class="p-2 font-bold">${r.date} <span class="text-[9px] bg-slate-200 px-1 rounded">${r.shift}</span></td><td class="p-2 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="p-2 text-cyan-700 font-bold">H-${r.hatch}</td><td class="p-2">${esc(r.shipper)}</td><td class="p-2 text-right font-bold">${formatDecimal3(r.dTotal)} ${esc(displayRecordUnit(r))}</td><td class="p-2 text-right text-emerald-600">${Number(r.totalTons || 0).toFixed(3)}</td><td class="p-2 text-center">${actions}</td>`;
+        tr.innerHTML = `<td class="p-2 font-bold">${r.date} <span class="text-[9px] bg-slate-200 px-1 rounded">${r.shift}</span></td><td class="p-2 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="p-2 text-cyan-700 font-bold">H-${r.hatch}${inspectorLine(r)}</td><td class="p-2">${esc(r.shipper)}</td><td class="p-2 text-right font-bold">${formatDecimal3(r.dTotal)} ${esc(displayRecordUnit(r))}</td><td class="p-2 text-right text-emerald-600">${Number(r.totalTons || 0).toFixed(3)}</td><td class="p-2 text-center">${actions}</td>`;
         tbody.appendChild(tr);
       });
     }
@@ -2811,7 +2862,7 @@
           stHtml = `<div class="space-y-1"><div class="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-100 text-rose-900 border border-rose-300 inline-block">Delay: ${fmtMins(calcTotDur(stList))}</div><div class="bg-slate-50 p-2 rounded-xl border">${stList.map(s=>`<div class="py-1 border-b last:border-0"><span class="font-bold text-rose-700">[${esc(s.from)}-${esc(s.to)}]</span> <span class="text-[11px] text-slate-700">${esc(s.reason)}</span></div>`).join('')}</div></div>`;
         }
         const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 border-b';
-        tr.innerHTML = `<td class="py-2.5 px-3 font-bold">${r.date}</td><td class="py-2.5 px-3 font-bold">${r.shift}</td><td class="py-2.5 px-3 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2.5 px-3">${esc(r.checkerName||'Member')}</td><td class="py-2.5 px-3 font-bold text-cyan-700">H-${r.hatch}</td><td class="py-2.5 px-3 text-[11px] font-mono">S: ${r.commencedTime||'-'}<br>E: ${r.completedTime||'-'}</td><td class="py-2.5 px-3">${stHtml}</td><td class="py-2.5 px-3 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-3 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)} MT</td><td class="py-2.5 px-3 text-[9px]">${r.lastModifiedBy?`Edited: ${r.lastModifiedBy}`:'Original'}</td>`;
+        tr.innerHTML = `<td class="py-2.5 px-3 font-bold">${r.date}</td><td class="py-2.5 px-3 font-bold">${r.shift}</td><td class="py-2.5 px-3 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2.5 px-3">${esc(r.checkerName||'Member')}</td><td class="py-2.5 px-3 font-bold text-cyan-700">H-${r.hatch}${inspectorLine(r)}</td><td class="py-2.5 px-3 text-[11px] font-mono">S: ${r.commencedTime||'-'}<br>E: ${r.completedTime||'-'}</td><td class="py-2.5 px-3">${stHtml}</td><td class="py-2.5 px-3 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-3 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)} MT</td><td class="py-2.5 px-3 text-[9px]">${r.lastModifiedBy?`Edited: ${r.lastModifiedBy}`:'Original'}</td>`;
         tbody.appendChild(tr);
       });
     }
@@ -2824,7 +2875,7 @@
       if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-slate-400">No records found.</td></tr>'; return; }
       filtered.forEach(r => {
         const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 text-xs border-b';
-        tr.innerHTML = `<td class="py-2 px-2.5">${r.date}</td><td class="py-2 px-2.5">${r.shift}</td><td class="py-2 px-2.5">${esc(r.boatName)}</td><td class="py-2 px-2.5 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2 px-2.5 font-bold text-cyan-700">H-${r.hatch}</td><td class="py-2 px-2.5">${esc(r.shipper)}</td><td class="py-2 px-2.5 text-slate-500">${esc(r.checkerName)}</td><td class="py-2 px-2.5 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-2.5 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)}</td><td class="py-2.5 px-2.5 text-center">${isGuestMode() ? '<span class="text-[10px] text-slate-400">View only</span>' : `<button onclick="editRecord('${r.id}')" class="w-7 h-7 rounded bg-cyan-50 text-cyan-600 mr-1"><i class="fa-solid fa-pen"></i></button><button onclick="deleteRecord('${r.id}')" class="w-7 h-7 rounded bg-rose-50 text-rose-500"><i class="fa-solid fa-trash"></i></button>`}</td>`;
+        tr.innerHTML = `<td class="py-2 px-2.5">${r.date}</td><td class="py-2 px-2.5">${r.shift}</td><td class="py-2 px-2.5">${esc(r.boatName)}</td><td class="py-2 px-2.5 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2 px-2.5 font-bold text-cyan-700">H-${r.hatch}${inspectorLine(r)}</td><td class="py-2 px-2.5">${esc(r.shipper)}</td><td class="py-2 px-2.5 text-slate-500">${esc(r.checkerName)}</td><td class="py-2 px-2.5 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-2.5 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)}</td><td class="py-2.5 px-2.5 text-center">${isGuestMode() ? '<span class="text-[10px] text-slate-400">View only</span>' : `<button onclick="editRecord('${r.id}')" class="w-7 h-7 rounded bg-cyan-50 text-cyan-600 mr-1"><i class="fa-solid fa-pen"></i></button><button onclick="deleteRecord('${r.id}')" class="w-7 h-7 rounded bg-rose-50 text-rose-500"><i class="fa-solid fa-trash"></i></button>`}</td>`;
         tbody.appendChild(tr);
       });
     }
@@ -2841,7 +2892,7 @@
         hatchSelect.innerHTML = hatchNumbers(Math.max(getBoatHatchCount(recBoat), Number(rec.hatch) || 1)).map(n => `<option value="${n}">H-${n}</option>`).join('');
         hatchSelect.value = rec.hatch;
         document.getElementById('adminEditDTotal').value = rec.dTotal; document.getElementById('adminEditUnit').value = rec.unit; document.getElementById('adminEditOtherUnit').value = rec.unitCustom || ''; updateAdminEditUnit();
-        document.getElementById('adminEditRemarks').value = rec.remarks||''; document.getElementById('adminEditCommenced').value = rec.commencedTime||''; document.getElementById('adminEditCompleted').value = rec.completedTime||'';
+        document.getElementById('adminEditRemarks').value = rec.remarks||''; document.getElementById('adminEditInspector').value = rec.inspectorName||''; document.getElementById('adminEditCommenced').value = rec.commencedTime||''; document.getElementById('adminEditCompleted').value = rec.completedTime||'';
         renderStoppagesList('adminStoppagesList', Array.isArray(rec.stoppages)?rec.stoppages:[]);
         const s = document.getElementById('adminEditShipper'); s.innerHTML=''; const vesselClients=getActiveVesselClients(); if(rec.shipper&&!vesselClients.includes(rec.shipper)) vesselClients.push(rec.shipper); vesselClients.forEach(x=>{ const o=document.createElement('option'); o.value=x; o.textContent=x; if(x===rec.shipper) o.selected=true; s.appendChild(o); });
         document.getElementById('modalAdminEdit').classList.remove('hidden');
@@ -2951,14 +3002,21 @@
       renderVesselBalanceCard(active);
     }
 
+    function getClientTargetTotalMt(boat) {
+      return (boat.clientNames || []).reduce((sum, name) => { const t = getShipperTarget(name); return sum + (t.unit === 'Bags' ? t.quantity * getBoatBagWeightKg(boat) / 1000 : t.quantity); }, 0);
+    }
+
     function renderVesselBalanceCard(boat) {
       const v = getVesselProgress(boat);
       const over = v.balance !== null && v.balance < 0;
       document.getElementById('statVesselBalance').textContent = v.balance === null ? '—' : `${over ? 'Over ' : ''}${formatDecimal3(Math.abs(v.balance))} MT`;
       const card = document.getElementById('cardVesselBalance');
       card.classList.toggle('bg-rose-600', over); card.classList.toggle('bg-emerald-600', !over);
+      const planned = boat ? getClientTargetTotalMt(boat) : 0;
+      const overHint = !over ? '' : `<div class="vessel-over-hint text-[10px] font-bold mt-1">⚠ တင်ပြီးပမာဏက Vessel Quantity ${formatDecimal3(v.target)} MT ထက် များနေပါတယ်။ + Vessel → ✏️ မှာ Quantity (MT) မှန်မမှန် စစ်ပါ။${planned > v.target ? ` (Client Target ပေါင်း ${formatDecimal3(planned)} MT)` : ''}</div>`;
       document.getElementById('statVesselProgress').innerHTML = !boat ? '' : progressBar({ loaded: v.loaded, target: v.target, light: true, small: true, foot: false })
         + `<div class="text-[10px] opacity-90 mt-0.5">${v.target > 0 ? `Loaded ${formatDecimal3(v.loaded)} / ${formatDecimal3(v.target)} MT` : `Loaded ${formatDecimal3(v.loaded)} MT · Vessel Quantity (MT) ထည့်ပါ`}</div>`
+        + overHint
         + (v.noWeight ? `<div class="text-[10px] font-bold">⚠ Weight မရှိတဲ့ unit ${v.noWeight} ခု မပါဝင်ပါ</div>` : '');
     }
 
@@ -3012,6 +3070,7 @@
 
     function selectShift(shift) {
       document.getElementById('inputShift').value = shift;
+      refreshInspectorBox();
       const btnDay = document.getElementById('btnShiftDay'); const btnNight = document.getElementById('btnShiftNight');
       if (shift === 'Day') {
         btnDay.className = 'h-11 text-xs font-bold rounded-xl border border-amber-500 bg-amber-500 text-white shadow-xs flex items-center justify-center space-x-1.5';
@@ -3021,8 +3080,28 @@
         btnNight.className = 'h-11 text-xs font-bold rounded-xl border border-indigo-600 bg-indigo-600 text-white shadow-xs flex items-center justify-center space-x-1.5';
       }
     }
+    // names typed but not yet submitted, kept separately for each vessel + shift + hatch
+    const inspectorDrafts = {};
+    function inspectorSlot() { return JSON.stringify([getActiveBoat()?.id || '', document.getElementById('inputShift').value, Number(document.getElementById('inputHatch').value)]); }
+    // default = the name on the newest entry for the same vessel, hatch and shift (comes from records, so it syncs with them)
+    function getLastInspector(boatId, hatch, shift) {
+      const created = r => Number(String(r.id).replace(/\D/g, '')) || 0;
+      return appData.records.filter(r => r.boatId === boatId && Number(r.hatch) === hatch && r.shift === shift && r.inspectorName)
+        .sort((a, b) => created(b) - created(a))[0]?.inspectorName || '';
+    }
+    function refreshInspectorBox() {
+      const input = document.getElementById('inputInspector'); if (!input) return;
+      const hatch = Number(document.getElementById('inputHatch').value) || 1, slot = inspectorSlot();
+      document.getElementById('lblInspector').textContent = `Inspector Name — H-${hatch} (${document.getElementById('inputShift').value})`;
+      const value = slot in inspectorDrafts ? inspectorDrafts[slot] : getLastInspector(getActiveBoat()?.id, hatch, document.getElementById('inputShift').value);
+      if (input.value !== value) input.value = value;
+    }
+    function onInspectorInput() { inspectorDrafts[inspectorSlot()] = document.getElementById('inputInspector').value; }
+    function inspectorLine(r) { return r.inspectorName ? `<div class="text-[10px] font-semibold text-slate-500">Insp: ${esc(r.inspectorName)}</div>` : ''; }
+
     function selectHatch(num) {
       document.getElementById('inputHatch').value = num;
+      refreshInspectorBox();
       document.querySelectorAll('.hatch-btn').forEach(btn => {
         if (btn.getAttribute('data-hatch') == num) btn.className = 'hatch-btn h-11 rounded-xl border text-xs sm:text-sm font-extrabold bg-cyan-600 text-white border-cyan-600 shadow-xs';
         else btn.className = 'hatch-btn h-11 rounded-xl border text-xs sm:text-sm font-extrabold bg-slate-50 text-slate-700 border-slate-300';
@@ -3084,7 +3163,7 @@
         const rowTarget = getShipperBalance(r.shipper);
         const rowBalance = rowTarget.balance === null ? '' : (rowTarget.balance < 0 ? `Over ${formatShipperQuantity(Math.abs(rowTarget.balance), rowTarget.unit)}` : formatShipperQuantity(rowTarget.balance, rowTarget.unit));
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="py-2 px-2.5">${r.date}</td><td class="py-2 px-2.5">${r.shift}</td><td class="py-2 px-2.5 font-bold">${esc(r.boatName)}</td><td class="py-2 px-2.5 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2 px-2.5">${esc(r.shipper)}</td><td class="py-2 px-2.5 font-bold text-cyan-700">H-${r.hatch}</td><td class="py-2 px-2.5 text-right font-extrabold">${formatDecimal3(r.dTotal)} ${esc(displayRecordUnit(r))}</td><td class="py-2 px-2.5 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)}</td><td class="py-2 px-2.5 text-right font-bold ${rowTarget.balance !== null && rowTarget.balance < 0 ? 'text-rose-600' : 'text-emerald-700'}">${rowBalance}<div style="min-width:110px">${rowTarget.balance === null ? '' : clientProgressBar(r.shipper, { small: true, foot: false })}</div></td>`;
+        tr.innerHTML = `<td class="py-2 px-2.5">${r.date}</td><td class="py-2 px-2.5">${r.shift}</td><td class="py-2 px-2.5 font-bold">${esc(r.boatName)}</td><td class="py-2 px-2.5 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2 px-2.5">${esc(r.shipper)}</td><td class="py-2 px-2.5 font-bold text-cyan-700">H-${r.hatch}${inspectorLine(r)}</td><td class="py-2 px-2.5 text-right font-extrabold">${formatDecimal3(r.dTotal)} ${esc(displayRecordUnit(r))}</td><td class="py-2 px-2.5 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)}</td><td class="py-2 px-2.5 text-right font-bold ${rowTarget.balance !== null && rowTarget.balance < 0 ? 'text-rose-600' : 'text-emerald-700'}">${rowBalance}<div style="min-width:110px">${rowTarget.balance === null ? '' : clientProgressBar(r.shipper, { small: true, foot: false })}</div></td>`;
         tbody.appendChild(tr);
       });
     }
@@ -3123,6 +3202,7 @@
       renderStoppagesList('adminStoppagesList', []);
     }
 
+    let lastDownload = null;
     function downloadBinaryFile(filename, mimeType, base64, fallbackBlob) {
       if (window.AndroidFileBridge && typeof window.AndroidFileBridge.saveFile === 'function') {
         window.AndroidFileBridge.saveFile(filename, mimeType, base64);
@@ -3136,7 +3216,9 @@
       const url = URL.createObjectURL(fallbackBlob);
       const a = document.createElement('a'); a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      // Mobile browsers may ask "Download?" first; revoking early breaks the file, so keep it until the next one
+      if (lastDownload) { const old = lastDownload.url; setTimeout(() => URL.revokeObjectURL(old), 600000); }
+      lastDownload = { url, filename };
       return 'browser';
     }
 
@@ -3301,23 +3383,23 @@
     function buildRecordsXlsxSheet(ordered, styles) {
       const head = styles.style({ bold: true, fill: '0E9ED6', color: '0F172A' });
       const text = styles.style({ align: 'left' }), num = styles.style({ align: 'right', format: '#,##0.000' });
-      const header = ['Date', 'Shift', 'Vessel', 'Job No', 'Hatch', 'Client', 'Tally / Sample', 'D Total', 'Unit', 'Total Quantity', 'Weight MT', 'Commenced', 'Completed', 'Remarks'];
+      const header = ['Date', 'Shift', 'Vessel', 'Job No', 'Hatch', 'Client', 'Tally / Sample', 'Inspector', 'D Total', 'Unit', 'Total Quantity', 'Weight MT', 'Commenced', 'Completed', 'Remarks'];
       const rows = [{ height: 22, cells: header.map(v => ({ v, s: head })) }];
       const cell = v => ({ v, s: typeof v === 'number' ? num : text });
       const totals = new Map();
       ordered.forEach(r => {
         const unit = r.unit === 'Other' ? (r.unitCustom || 'Other') : (r.unit || 'Other');
         const weighable = ['KG','MT','Bags'].includes(r.unit), qty = Number(r.dTotal || 0), tons = Number(r.totalTons || 0);
-        rows.push({ cells: [r.date, r.shift, r.boatName || '', getRecordJobNo(r), `H-${r.hatch}`, r.shipper, r.checkerName || '', qty, unit, qty, weighable ? tons : '', r.commencedTime || '', r.completedTime || '', r.remarks || ''].map(cell) });
+        rows.push({ cells: [r.date, r.shift, r.boatName || '', getRecordJobNo(r), `H-${r.hatch}`, r.shipper, r.checkerName || '', r.inspectorName || '', qty, unit, qty, weighable ? tons : '', r.commencedTime || '', r.completedTime || '', r.remarks || ''].map(cell) });
         if (!totals.has(unit)) totals.set(unit, { qty: 0, tons: 0, weighable: false });
         const t = totals.get(unit); t.qty += qty; if (weighable) { t.tons += tons; t.weighable = true; }
       });
       const bold = styles.style({ bold: true, fill: 'E2E8F0', align: 'left' }), boldNum = styles.style({ bold: true, fill: 'E2E8F0', align: 'right', format: '#,##0.000' });
       for (const [unit, t] of totals) {
-        const values = [`TOTAL (${unit})`, '', '', '', '', '', '', t.qty, unit, t.qty, t.weighable ? Math.round(t.tons * 1000) / 1000 : '', '', '', ''];
+        const values = [`TOTAL (${unit})`, '', '', '', '', '', '', '', t.qty, unit, t.qty, t.weighable ? Math.round(t.tons * 1000) / 1000 : '', '', '', ''];
         rows.push({ cells: values.map(v => ({ v, s: typeof v === 'number' ? boldNum : bold })) });
       }
-      return { name: 'Intake Records', widths: [13, 9, 18, 14, 8, 24, 18, 13, 9, 15, 13, 12, 12, 28], rows, merges: [], freezeRows: 1, printTitles: '$1:$1' };
+      return { name: 'Intake Records', widths: [13, 9, 18, 14, 8, 24, 18, 18, 13, 9, 15, 13, 12, 12, 28], rows, merges: [], freezeRows: 1, printTitles: '$1:$1' };
     }
 
     function downloadExcel() {
@@ -3341,7 +3423,7 @@
       const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const method = downloadBinaryFile(filename, blob.type, base64, blob);
       if (method === 'native') showToast('Excel ဖိုင်သိမ်းရန် နေရာရွေးပါ။');
-      else if (method === 'browser') showToast('Excel downloaded');
+      else if (method === 'browser') showToast(isAndroidWebView() ? 'ဒီ app မှာ ဖိုင် Download မရနိုင်ပါ (Android file bridge လိုအပ်ပါသည်)' : 'Excel download စတင်ခိုင်းထားပါသည်။ Downloads ထဲ စစ်ပါ။');
     }
 
     function backupChecksum(text) {
@@ -3349,7 +3431,7 @@
       for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
       return (hash >>> 0).toString(16).padStart(8, '0');
     }
-    function downloadBackupSnapshot(source, label = 'manual', notify = true, saveTarget = 'device') {
+    function buildBackupPayload(source) {
       const data = JSON.parse(JSON.stringify(source));
       delete data.legacyOrg;
       data.sessionLocked = false; data.sessionRole = '';
@@ -3359,6 +3441,10 @@
         counts: { vessels: (data.boats || []).length, records: (data.records || []).length, users: (data.users || []).length },
         checksum: backupChecksum(serializedData), data
       };
+      return payload;
+    }
+    function downloadBackupSnapshot(source, label = 'manual', notify = true, saveTarget = 'device') {
+      const payload = buildBackupPayload(source);
       const text = JSON.stringify(payload, null, 2);
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       const filename = `sgs-vessel-notes-${label}-${saveTarget}-backup-${stamp}.json`;
@@ -3370,11 +3456,12 @@
           ? 'Choose Google Drive in the Android save screen.'
           : 'Choose Downloads or a folder in the Android save screen.');
       } else if (notify && method === 'browser') {
-        showToast(saveTarget === 'googleDrive'
-          ? 'Backup downloaded. Upload the file to Google Drive.'
-          : 'Backup downloaded successfully.');
+        if (isAndroidWebView()) { openSaveModal(false); setBackupStatus('backupStatus', 'ဒီ app မှာ ဖိုင် Download မရနိုင်ပါ။ "Backup စာသား Copy" ကို သုံးပါ။', false); }
+        else showToast(saveTarget === 'googleDrive'
+          ? 'Download စတင်ခိုင်းထားပါသည်။ ဖိုင်ရောက်ကြောင်း စစ်ပြီးမှ Google Drive သို့ တင်ပါ။'
+          : 'Download စတင်ခိုင်းထားပါသည်။ Downloads ထဲမှာ ဖိုင်ရှိမရှိ စစ်ပါ။');
       }
-      return payload;
+      return { ...payload, method };
     }
 
     function closeBackupDestination() {
@@ -3382,7 +3469,8 @@
     }
     function backupSystemData() {
       closeMenu();
-      document.getElementById('modalBackupDestination')?.classList.remove('hidden');
+      if (denyGuestWrite()) return;
+      openSaveModal(false);
     }
     function saveBackupTo(target) {
       closeBackupDestination();
@@ -3434,6 +3522,155 @@
       candidate.setupDone = true; candidate.legacyOrg = ''; candidate.sessionLocked = false; candidate.sessionRole = '';
       return candidate;
     }
+    // ===== SAVE + DOWNLOAD-FREE BACKUP (for app wrappers where file download does not work) =====
+    const BACKUP_TEXT_PREFIX = 'SGSBK1:';
+    const PRE_RESTORE_KEY = 'VD_PRE_RESTORE_BACKUP';
+    function isAndroidWebView() { return /; wv\)/.test(navigator.userAgent); }
+    function hasNativeFileBridge() { return !!(window.AndroidFileBridge && typeof window.AndroidFileBridge.saveFile === 'function'); }
+
+    // Base64 survives line wrapping and quote "correction" in mail / notes apps
+    function encodeBackupText(payload) { return BACKUP_TEXT_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); }
+    function parseBackupText(text) {
+      const raw = String(text || '').replace(/^﻿/, '').trim();
+      if (!raw) throw new Error('Backup စာသား မရှိပါ');
+      if (raw.startsWith('{')) { try { return JSON.parse(raw); } catch (e) { throw new Error('Backup စာသား မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); } }
+      if (!raw.startsWith(BACKUP_TEXT_PREFIX)) throw new Error(`Backup စာသားသည် ${BACKUP_TEXT_PREFIX} ဖြင့် စရပါမည်`);
+      try { return JSON.parse(decodeURIComponent(escape(atob(raw.slice(BACKUP_TEXT_PREFIX.length).replace(/[\s​-‍﻿]/g, ''))))); }
+      catch (e) { throw new Error('Backup စာသား မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); }
+    }
+    function describeBackup(payload) {
+      const c = validateRestoredWorkspace(payload);
+      const when = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString('en-GB') : 'ရက်စွဲမသိ';
+      return `${c.boats.length} MV · ${c.records.length} မှတ်တမ်း · ${c.users.length} user · ${when}`;
+    }
+
+    // writes to device storage and reads it back, so "Saved" is only shown when it is true
+    function verifySaveToDevice() {
+      if (!appData.setupDone) return { ok: false, error: 'Workspace မဖန်တီးရသေးပါ' };
+      try {
+        appData.lastUpdated = Date.now();
+        const text = JSON.stringify(appData);
+        localStorage.setItem(DATA_KEY, text);
+        if (appData.currentUser) localStorage.setItem(ACTIVE_USER_ID_KEY, appData.currentUser.id);
+        if (localStorage.getItem(DATA_KEY) !== text) throw new Error('သိမ်းထားသော data ကို ပြန်ဖတ်၍ မကိုက်ပါ');
+        return { ok: true };
+      } catch (e) { return { ok: false, error: e?.message || 'Storage error' }; }
+    }
+    function setBackupStatus(id, message, good = true) {
+      const el = document.getElementById(id); if (!el) return;
+      el.textContent = message; el.className = `text-[11px] font-bold whitespace-pre-wrap break-words rounded-xl p-2.5 ${message ? '' : 'hidden'} ${good ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`;
+    }
+    function resetSaveModal() {
+      document.getElementById('txtBackupOutput').value = ''; document.getElementById('wrapBackupOutput').classList.add('hidden');
+      document.getElementById('txtBackupRestore').value = '';
+      ['saveStatus', 'backupStatus', 'restoreStatus'].forEach(id => setBackupStatus(id, ''));
+      document.getElementById('linkBackupFile').classList.add('hidden');
+    }
+    function openSaveModal(restoreOnly = false) {
+      resetSaveModal();
+      document.getElementById('saveSection').classList.toggle('hidden', restoreOnly);
+      document.getElementById('btnShareBackup').style.display = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' ? '' : 'none';
+      let previous = null; try { previous = localStorage.getItem(PRE_RESTORE_KEY); } catch (e) {}
+      document.getElementById('btnPreviousData').style.display = previous && !restoreOnly ? '' : 'none';
+      document.getElementById('modalSave').classList.remove('hidden');
+    }
+    function closeSaveModal() { document.getElementById('modalSave').classList.add('hidden'); resetSaveModal(); }
+    function handleSaveButton() {
+      if (denyGuestWrite()) return;
+      openSaveModal(false);
+      const result = verifySaveToDevice();
+      if (!result.ok) { setBackupStatus('saveStatus', `❌ ဖုန်းထဲမှာ သိမ်း၍ မရပါ — ${result.error}\nအောက်က Backup ကို ချက်ချင်း ကူးယူထားပါ။`, false); return; }
+      if (appData.cloudUrl) pushToCloud();
+      const unsent = document.getElementById('inputDTotal').value.trim();
+      setBackupStatus('saveStatus', `✅ ဖုန်းထဲမှာ သိမ်းပြီး — ${new Date().toLocaleTimeString('en-GB')}\n${appData.boats.length} MV · ${appData.records.length} မှတ်တမ်း`
+        + (unsent ? '\n⚠ Form ထဲက entry ကို Submit မနှိပ်ရသေးလို့ မပါသေးပါ။' : ''));
+    }
+
+    function currentBackupText() { return encodeBackupText(buildBackupPayload(appData)); }
+    function showBackupText(text) {
+      const area = document.getElementById('txtBackupOutput');
+      area.value = text; document.getElementById('wrapBackupOutput').classList.remove('hidden');
+    }
+    function selectBackupText() { const area = document.getElementById('txtBackupOutput'); area.focus(); area.select(); area.setSelectionRange(0, area.value.length); }
+    async function writeClipboard(text) {
+      try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+      const area = document.createElement('textarea');
+      area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.appendChild(area); area.select(); area.setSelectionRange(0, text.length);
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      area.remove(); return ok;
+    }
+    async function copyBackupText(text = null) {
+      if (denyGuestWrite()) return;
+      let value; try { value = text || currentBackupText(); } catch (e) { setBackupStatus('backupStatus', `Backup ပြင်ဆင်၍ မရပါ — ${e.message}`, false); return; }
+      showBackupText(value);
+      const ok = await writeClipboard(value);
+      const size = `စာလုံး ${value.length.toLocaleString()} လုံး`;
+      setBackupStatus('backupStatus', ok
+        ? `📋 Copy ကူးပြီးပါပြီ (${size})။ Email draft သို့မဟုတ် Google Docs ထဲ Paste လုပ်ပြီး သိမ်းပါ။\nပြီးရင် အဲဒီကနေ ပြန်ကူး → အောက်က Restore အကွက်ထဲ Paste → "စစ်ဆေးရန်" နှိပ်ပြီး အတည်ပြုပါ။`
+        : `Copy အလိုအလျောက် မရပါ (${size})။ အောက်က စာသားကို "အားလုံးရွေး" နှိပ်ပြီး ကိုယ်တိုင် Copy ကူးပါ။`, ok);
+    }
+    function copyPreviousData() {
+      let previous = null; try { previous = localStorage.getItem(PRE_RESTORE_KEY); } catch (e) {}
+      if (previous) copyBackupText(previous);
+    }
+    async function shareBackupFile() {
+      if (denyGuestWrite()) return;
+      try {
+        // .txt because Android share sheets commonly refuse .json
+        const file = new File([currentBackupText()], `sgs-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`, { type: 'text/plain' });
+        if (!navigator.canShare?.({ files: [file] })) throw new Error('ဒီ app မှာ ဖိုင် Share မရပါ');
+        await navigator.share({ files: [file], title: 'SGS Backup' });
+        setBackupStatus('backupStatus', 'Share ပြီးပါပြီ။ ပို့လိုက်တဲ့ နေရာမှာ ဖိုင် ရောက်မရောက် စစ်ပါ။');
+      } catch (e) {
+        if (e?.name !== 'AbortError') setBackupStatus('backupStatus', `Share မရပါ — ${e?.message || ''}\n"Backup စာသား Copy" ကို သုံးပါ။`, false);
+      }
+    }
+    function downloadBackupFromSaveModal() {
+      if (denyGuestWrite()) return;
+      try {
+        const result = downloadBackupSnapshot(appData, 'manual', false, 'device');
+        if (result.method === 'browser' && lastDownload) {
+          const link = document.getElementById('linkBackupFile');
+          link.href = lastDownload.url; link.download = lastDownload.filename; link.textContent = `ဖိုင်မကျသေးရင် ဒီမှာ နှိပ်ပါ — ${lastDownload.filename}`; link.classList.remove('hidden');
+        }
+        if (result.method === 'native') setBackupStatus('backupStatus', 'ဖိုင်သိမ်းမယ့် နေရာကို ရွေးပါ။');
+        else if (result.method === 'browser' && !isAndroidWebView()) setBackupStatus('backupStatus', 'Download စတင်ခိုင်းထားပါတယ်။ Downloads folder ထဲမှာ ဖိုင် ရောက်မရောက် စစ်ပါ။');
+        else setBackupStatus('backupStatus', 'ဒီ app မှာ ဖိုင် Download မရနိုင်ပါ။ "Backup စာသား Copy" ကို သုံးပါ။', false);
+      } catch (e) { setBackupStatus('backupStatus', `Download မရပါ — ${e?.message || e}\n"Backup စာသား Copy" ကို သုံးပါ။`, false); }
+    }
+    function checkPastedBackup() {
+      try { setBackupStatus('restoreStatus', `✅ Backup ကောင်းပါတယ် — ${describeBackup(parseBackupText(document.getElementById('txtBackupRestore').value))}`); }
+      catch (e) { setBackupStatus('restoreStatus', `❌ ${e.message}`, false); }
+    }
+    function restorePastedBackup() {
+      if (denyGuestWrite()) return;
+      try { if (applyRestore(parseBackupText(document.getElementById('txtBackupRestore').value))) closeSaveModal(); }
+      catch (e) { setBackupStatus('restoreStatus', `❌ Restore မအောင်မြင်ပါ — ${e.message}`, false); }
+    }
+
+    // shared by file restore and pasted-text restore
+    function applyRestore(parsed) {
+      const candidate = validateRestoredWorkspace(parsed);
+      const stamp = parsed.exportedAt ? ` (${parsed.exportedAt})` : '';
+      const summary = `${candidate.boats.length} MV, ${candidate.records.length} မှတ်တမ်း, ${candidate.users.length} user`;
+      if (!confirm(`ဒီ Backup${stamp} ကို Restore လုပ်ပါမလား?\n${summary}\nလက်ရှိ workspace ရှိ MV အားလုံးနှင့် data များကို အစားထိုးမည်။`)) return false;
+      if (appData.setupDone) {
+        // keep the current data inside the app first: a download cannot be confirmed
+        let kept = false;
+        try { localStorage.setItem(PRE_RESTORE_KEY, currentBackupText()); kept = true; } catch (e) {}
+        try { downloadBackupSnapshot(appData, 'before-restore', false); } catch (e) {}
+        if (!kept && !confirm('လက်ရှိ data ကို app ထဲမှာ အရံ သိမ်း၍ မရပါ။ Backup ကိုယ်တိုင် ယူပြီးသားမဟုတ်ရင် Cancel နှိပ်ပါ။ ဆက်လုပ်မလား?')) return false;
+      }
+      const next = { ...appData, ...candidate, currentUser: candidate.currentUser, activeBoatId: candidate.activeBoatId };
+      try { localStorage.setItem(DATA_KEY, JSON.stringify(next)); localStorage.setItem(ACTIVE_USER_ID_KEY, next.currentUser.id); }
+      catch (storageError) { throw new Error('Local storage could not save restored backup'); }
+      appData = next;
+      saveData(); loadData(); renderAll();
+      renderTemplateTable(); renderAllRecordsTable(); renderAttendanceTable(); runShipperFilter();
+      showToast('Backup ကို စစ်ဆေးပြီး Restore လုပ်ပြီးပါပြီ။');
+      return true;
+    }
     function restoreSystemData(event) {
       if (denyGuestWrite()) { if (event?.target) event.target.value = ''; return; }
       const file = event.target.files && event.target.files[0];
@@ -3442,21 +3679,7 @@
       reader.onload = () => {
         try {
           if (file.size > 25 * 1024 * 1024) throw new Error('Backup file exceeds 25 MB');
-          const parsed = JSON.parse(reader.result);
-          const candidate = validateRestoredWorkspace(parsed);
-          const stamp = parsed.exportedAt ? ` (${parsed.exportedAt})` : '';
-          const summary = `${candidate.boats.length} MV, ${candidate.records.length} မှတ်တမ်း, ${candidate.users.length} user`;
-          if (!confirm(`ဒီ Backup${stamp} ကို Restore လုပ်ပါမလား?
-${summary}
-လက်ရှိ workspace ရှိ MV အားလုံးနှင့် data များကို အစားထိုးမည်။ Restore မလုပ်မီ လက်ရှိ data ကို Backup ဖိုင်အဖြစ် အလိုအလျောက် download လုပ်မည်။`)) return;
-          downloadBackupSnapshot(appData, 'before-restore', false);
-          const next = { ...appData, ...candidate, currentUser: candidate.currentUser, activeBoatId: candidate.activeBoatId };
-          try { localStorage.setItem(DATA_KEY, JSON.stringify(next)); }
-          catch (storageError) { throw new Error('Local storage could not save restored backup'); }
-          appData = next;
-          saveData(); loadData(); renderAll();
-          renderTemplateTable(); renderAllRecordsTable(); renderAttendanceTable(); runShipperFilter();
-          showToast('Backup ကို စစ်ဆေးပြီး Restore လုပ်ပြီးပါပြီ။ မူလ data Backup ကို download လုပ်ထားပါသည်။');
+          applyRestore(parseBackupText(reader.result));
         } catch (error) {
           console.error('Backup restore rejected:', error);
           showToast(`Restore မအောင်မြင်ပါ: ${error.message || 'Backup ဖိုင်ကို စစ်ဆေးပါ'}`);
@@ -3489,7 +3712,7 @@ ${summary}
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      ['modalTabSettings','modalChat','modalNoti','modalShare','modalProfile','modalCloud','modalUserManager','modalAccount','modalShipper','systemMenuDropdown','modalBackupDestination','modal24HrClockPicker']
+      ['modalSave','modalTabSettings','modalChat','modalNoti','modalShare','modalProfile','modalCloud','modalUserManager','modalAccount','modalShipper','systemMenuDropdown','modalBackupDestination','modal24HrClockPicker']
         .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
     });
 
