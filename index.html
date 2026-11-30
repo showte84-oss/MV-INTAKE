@@ -37,6 +37,25 @@
     .pg-light .pg-fill { background: #fff; }
     .pg-light .pg-pct { color: #fff; }
     .shipper-chip-btn { min-width: 130px; }
+    #mainNavBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: #fff; border-top: 1px solid #cbd5e1; box-shadow: 0 -4px 14px rgba(15,23,42,.10); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    #tabButtons { display: flex; align-items: stretch; gap: 3px; max-width: 48rem; margin: 0 auto; padding: 5px 4px; overflow-x: auto; }
+    #tabButtons > button { flex: 1 1 0; min-width: 56px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; margin: 0; padding: 4px 2px; border-radius: 12px; white-space: normal; text-align: center; font-size: 9.5px; line-height: 1.15; }
+    #tabButtons > button > i { font-size: 16px; margin: 0; }
+    #tabButtons > button > span { margin: 0; }
+    #tabButtons > #btnTabSettings { flex: 0 0 38px; min-width: 38px; font-size: 16px; }
+    body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); overscroll-behavior-x: none; }
+    body.is-typing #mainNavBar { display: none; }
+    #toast { bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important; }
+    main { min-height: 65vh; }
+    .slide-from-right { animation: slideRight .2s ease-out; }
+    .slide-from-left { animation: slideLeft .2s ease-out; }
+    @keyframes slideRight { from { transform: translateX(28px); opacity: .35; } to { transform: none; opacity: 1; } }
+    @keyframes slideLeft { from { transform: translateX(-28px); opacity: .35; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .slide-from-right, .slide-from-left { animation: none; } }
+    #intakeScroller { overflow: auto; touch-action: pan-x pan-y; }
+    #intakeScroller table { min-width: 0 !important; }
+    .zoom-btn { min-width: 44px; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 800; }
+    .zoom-btn[aria-pressed="true"] { background: #0891b2; border-color: #0891b2; color: #fff; }
     .hatch-btn { min-height: 44px; padding: 5px 6px; }
     .hatch-btn.bg-cyan-600 .pg-track { background: rgba(255,255,255,.35); }
     .hatch-btn.bg-cyan-600 .pg-fill { background: #fff; }
@@ -57,7 +76,7 @@
   <header class="bg-slate-950 text-white sticky top-0 z-40 shadow-md">
     <!-- Row 1: VESSEL DETAIL Title -->
     <div class="max-w-7xl mx-auto px-3 pt-2 pb-1 border-b border-slate-900 flex items-center justify-between">
-      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES <small style="font-size:9px;opacity:.65">v6</small></span>
+      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES <small style="font-size:9px;opacity:.65">v7</small></span>
       <button type="button" id="btnHeaderSave" onclick="handleSaveButton()" class="ml-auto mr-2 h-8 px-3 rounded-lg bg-emerald-500 active:bg-emerald-600 text-slate-950 text-[11px] font-black" title="Save &amp; Backup">💾 SAVE</button>
       <span id="badgeOrgCode" class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SECURE</span>
     </div>
@@ -143,7 +162,6 @@
           ရှိပြီးသား Backup (.json) ကို ပြန်သွင်းမယ်
           <input type="file" id="inputSetupRestore" accept=".json,.txt,application/json,text/plain" class="hidden" onchange="restoreSystemData(event)">
         </label>
-        <button type="button" onclick="openSaveModal(true)" class="w-full mt-2 h-11 rounded-xl border border-emerald-400 text-emerald-700 bg-emerald-50 text-xs font-extrabold">📋 Backup စာသားဖြင့် Restore</button>
       </div>
     </div>
   </div>
@@ -281,27 +299,24 @@
   </div>
 
   <!-- NAVIGATION TABS -->
-  <nav id="mainNavBar" class="bg-white border-b border-slate-200 sticky top-14 z-30 shadow-xs">
-    <div id="tabButtons" class="max-w-7xl mx-auto px-2 sm:px-4 flex space-x-1.5 overflow-x-auto py-2 custom-scroll">
+  <nav id="mainNavBar" aria-label="Main tabs">
+    <div id="tabButtons">
       <button onclick="switchTab('tabEntry')" id="btnTabEntry" class="tab-btn px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-cyan-600 text-white shadow-xs flex items-center space-x-1.5">
-        <i class="fa-solid fa-pen-to-square"></i><span>1. DATA ENTRY</span>
-      </button>
-      <button onclick="switchTab('tabPicker')" id="btnTabPicker" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
-        <i class="fa-solid fa-calendar-day"></i><span>2. CLIENT PICKER</span>
+        <i class="fa-solid fa-pen-to-square"></i><span>DATA ENTRY</span>
       </button>
       <button onclick="switchTab('tabTemplate')" id="btnTabTemplate" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
-        <i class="fa-solid fa-table"></i><span>3. INTAKE</span>
-      </button>
-      <button onclick="switchTab('tabRecords')" id="btnTabRecords" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
-        <i class="fa-solid fa-list-check"></i><span>4. ALL RECORDS</span>
-      </button>
-      <button onclick="switchTab('tabAttendance')" id="btnTabAttendance" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
-        <i class="fa-solid fa-clipboard-user text-indigo-600"></i><span>5. SHIFT ATTENDANCE</span>
+        <i class="fa-solid fa-table"></i><span>INTAKE</span>
       </button>
       <button onclick="switchTab('tabAssistant')" id="btnTabAssistant" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
-        <i class="fa-solid fa-robot text-emerald-600"></i><span>6. DATA ASSISTANT</span>
+        <i class="fa-solid fa-robot text-emerald-600"></i><span>AI ASSISTANT</span>
       </button>
-      <button type="button" onclick="openTabSettings()" id="btnTabSettings" data-guest-allowed class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-white border border-slate-300 text-slate-600" title="Tab Settings" aria-label="Tab Settings">⚙ Tabs</button>
+      <button onclick="switchTab('tabPicker')" id="btnTabPicker" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
+        <i class="fa-solid fa-calendar-day"></i><span>CLIENT PICKER</span>
+      </button>
+      <button onclick="switchTab('tabAttendance')" id="btnTabAttendance" class="tab-btn px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 text-slate-600 flex items-center space-x-1.5">
+        <i class="fa-solid fa-clipboard-user text-indigo-600"></i><span>SHIFT ATTENDANCE</span>
+      </button>
+      <button type="button" onclick="openTabSettings()" id="btnTabSettings" data-guest-allowed class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-white border border-slate-300 text-slate-600" title="Tab Settings" aria-label="Tab Settings">⚙</button>
     </div>
   </nav>
 
@@ -630,7 +645,17 @@
 
       <div id="intakeProgressPanel" class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs"></div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs overflow-x-auto custom-scroll">
+      <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-extrabold text-slate-600 uppercase">Sheet Zoom</span>
+        <button type="button" class="zoom-btn" onclick="stepIntakeZoom(-1)" aria-label="Zoom out">−</button>
+        <span id="intakeZoomLabel" class="text-xs font-black text-slate-800 text-center" style="min-width:46px" aria-live="polite">100%</span>
+        <button type="button" class="zoom-btn" onclick="stepIntakeZoom(1)" aria-label="Zoom in">+</button>
+        <button type="button" id="btnZoomFit" class="zoom-btn" onclick="setIntakeZoom('fit')" aria-pressed="false">Fit</button>
+        <button type="button" class="zoom-btn" onclick="setIntakeZoom(1)">100%</button>
+        <span class="text-[10px] text-slate-500 w-full">ဇယားပေါ်မှာ လက်နှစ်ချောင်းနဲ့ ချုံ့/ချဲ့ လုပ်လို့လည်း ရပါတယ်။</span>
+      </div>
+
+      <div id="intakeScroller" class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs custom-scroll">
         <table id="tblTemplate" class="w-full text-xs text-center border-collapse min-w-[640px]">
           <thead>
             <tr class="bg-[#0E9ED6] text-slate-900 font-bold border border-slate-300">
@@ -657,29 +682,6 @@
           <tfoot>
             <tr id="tblTemplateFoot" class="bg-slate-200 font-bold text-slate-800 border-t-2 border-slate-400"></tr>
           </tfoot>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 4: ALL RECORDS -->
-    <section id="tabRecords" class="hidden space-y-3">
-      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <h2 class="font-bold text-slate-800 text-sm">Master Intake Records</h2>
-        <div class="flex items-center w-full sm:w-64">
-          <input type="text" id="searchAllRecords" placeholder="Search boat, client, checker..." class="h-10 flex-1 min-w-0 bg-slate-50 border border-slate-300 border-r-0 rounded-l-xl px-3 text-xs">
-          <button type="button" onclick="runAllRecordsSearch()" class="h-10 w-10 shrink-0 bg-cyan-600 hover:bg-cyan-700 text-white rounded-r-xl flex items-center justify-center" title="Search All Records" aria-label="Search All Records"><i class="fa-solid fa-magnifying-glass text-xs"></i></button>
-        </div>
-      </div>
-      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs overflow-x-auto custom-scroll">
-        <table class="w-full text-left text-xs min-w-[650px]">
-          <thead>
-            <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200">
-              <th class="py-2.5 px-2.5">Date</th><th class="py-2.5 px-2.5">Shift</th><th class="py-2.5 px-2.5">Boat No</th><th class="py-2.5 px-2.5">JOB NO</th>
-              <th class="py-2.5 px-2.5">Hatch</th><th class="py-2.5 px-2.5">Client</th><th class="py-2.5 px-2.5 text-slate-500">Tally/Sample</th>
-              <th class="py-2.5 px-2.5 text-right">D Total</th><th class="py-2.5 px-2.5 text-right">TONS</th><th class="py-2.5 px-2.5 text-center">Action</th>
-            </tr>
-          </thead>
-          <tbody id="tblAllRecordsBody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
@@ -717,7 +719,7 @@
     <!-- OFFLINE DATA ASSISTANT: searches local workspace records only; no external AI/API calls -->
     <section id="tabAssistant" class="hidden space-y-3">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-        <h2 class="font-extrabold text-slate-800 text-sm flex items-center space-x-2"><i class="fa-solid fa-robot text-emerald-600"></i><span>Vessel Data Assistant</span></h2>
+        <h2 class="font-extrabold text-slate-800 text-sm flex items-center space-x-2"><i class="fa-solid fa-robot text-emerald-600"></i><span>Vessel AI Assistant</span></h2>
         <p class="mt-1 text-xs text-slate-600">App ထဲက လက်ရှိ workspace မှတ်တမ်းများကို ရှာဖွေဖြေကြားပေးသည်။ Member များလည်း မေးမြန်းနိုင်သည်။ Assistant သည် မှတ်တမ်းများကို ပြင်ဆင်/ဖျက်မည်မဟုတ်ပါ။</p>
         <p class="mt-1 text-[10px] text-emerald-700 font-semibold"><i class="fa-solid fa-wifi mr-1"></i>Local search — API မလို၊ အင်တာနက်မရှိလည်း အလုပ်လုပ်သည်။</p>
       </div>
@@ -752,30 +754,19 @@
         <button type="button" onclick="closeSaveModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300" aria-label="Close">✕</button>
       </div>
       <div class="p-4 overflow-y-auto custom-scroll space-y-4">
-        <div id="saveSection" class="space-y-2.5">
-          <div id="saveStatus" class="hidden"></div>
-          <p class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">ဖုန်းထဲ သိမ်းထားရုံနဲ့ <b>Backup မဟုတ်သေးပါ</b>။ App ဖျက်ရင် (သို့) Clear data လုပ်ရင် ပျောက်ပါမယ်။ အောက်က နည်းတစ်ခုနဲ့ app အပြင်မှာ မိတ္တူထားပါ။</p>
-          <button type="button" onclick="copyBackupText()" class="w-full h-12 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">📋 Backup စာသား Copy</button>
-          <button type="button" id="btnShareBackup" onclick="shareBackupFile()" class="w-full h-11 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">📤 Backup ဖိုင် Share</button>
-          <button type="button" onclick="downloadBackupFromSaveModal()" class="w-full h-11 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold">⬇ Backup ဖိုင် Download</button>
-          <button type="button" id="btnPreviousData" onclick="copyPreviousData()" class="w-full h-10 rounded-xl border border-slate-300 text-slate-600 text-[11px] font-bold">↩ နောက်ဆုံး Restore မလုပ်ခင်က data ကို Copy</button>
-          <a id="linkBackupFile" class="hidden w-full rounded-xl border-2 border-dashed border-cyan-500 bg-cyan-50 text-cyan-900 text-xs font-extrabold text-center p-3 break-all"></a>
-          <div id="backupStatus" class="hidden"></div>
-          <div id="wrapBackupOutput" class="hidden space-y-1.5">
-            <textarea id="txtBackupOutput" readonly rows="3" class="w-full border border-slate-300 rounded-xl p-2 font-mono break-all select-text" style="user-select:text" aria-label="Backup text"></textarea>
-            <button type="button" onclick="selectBackupText()" class="text-[11px] font-bold text-cyan-700 underline">အားလုံးရွေး</button>
+        <div id="saveStatus" class="hidden"></div>
+        <form id="formBackupName" onsubmit="submitBackupName(event)" class="space-y-2.5">
+          <label for="inputBackupName" class="block text-xs font-extrabold text-slate-800 uppercase">Backup File Name</label>
+          <div style="display:flex;align-items:center;gap:6px">
+            <input type="text" id="inputBackupName" autocomplete="off" enterkeyhint="done" placeholder="File name ရိုက်ထည့်ပါ" class="h-12 border-2 border-slate-300 rounded-xl px-3 font-bold text-slate-800 select-text" style="flex:1;min-width:0">
+            <span class="text-xs font-extrabold text-slate-500">.json</span>
           </div>
-          <p class="text-[10px] text-rose-700 font-semibold">⚠ Backup ထဲမှာ user access key တွေနဲ့ Cloud URL ပါပါတယ်။ Group chat ထဲ မပို့ပါနဲ့။</p>
-        </div>
-        <div class="space-y-2 border-t border-slate-200 pt-3">
-          <h4 class="text-xs font-extrabold text-slate-800 uppercase">စာသားဖြင့် စစ်ဆေး / Restore</h4>
-          <textarea id="txtBackupRestore" rows="3" placeholder="SGSBK1:... စာသားကို ဒီမှာ Paste လုပ်ပါ" class="w-full border border-slate-300 rounded-xl p-2 font-mono select-text" style="user-select:text" aria-label="Paste backup text"></textarea>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="checkPastedBackup()" class="h-11 rounded-xl bg-cyan-600 text-white text-xs font-extrabold">စစ်ဆေးရန်</button>
-            <button type="button" onclick="restorePastedBackup()" class="h-11 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Restore</button>
-          </div>
-          <div id="restoreStatus" class="hidden"></div>
-        </div>
+          <button type="submit" id="btnBackupSave" class="w-full h-12 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">💾 Save</button>
+        </form>
+        <div id="backupStatus" class="hidden"></div>
+        <a id="linkBackupFile" class="hidden w-full rounded-xl border-2 border-dashed border-cyan-500 bg-cyan-50 text-cyan-900 text-xs font-extrabold text-center p-3 break-all"></a>
+        <p class="text-[10px] text-rose-700 font-semibold">⚠ Backup ဖိုင်ထဲမှာ user access key တွေနဲ့ Cloud URL ပါပါတယ်။ Group chat ထဲ မပို့ပါနဲ့။</p>
+        <button type="button" id="btnPreviousData" onclick="downloadPreviousData()" class="w-full h-10 rounded-xl border border-slate-300 text-slate-600 text-[11px] font-bold">↩ နောက်ဆုံး Restore မလုပ်ခင်က data ကို Download</button>
       </div>
     </div>
   </div>
@@ -788,7 +779,7 @@
         <button type="button" onclick="closeTabSettings()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300" aria-label="Close">✕</button>
       </div>
       <div class="p-4 overflow-y-auto custom-scroll space-y-3">
-        <p class="text-[11px] text-slate-500">▲▼ နဲ့ အစီအစဉ်ပြောင်းပါ။ အမှန်ခြစ် ဖြုတ်ရင် Tab ကို ဖျောက်ထားပါမယ် (data မပျက်ပါ)။ ဒီဖုန်း/ကွန်ပျူတာမှာ user တစ်ဦးချင်းအလိုက် သိမ်းပါတယ်။</p>
+        <p class="text-[11px] text-slate-500">▲▼ နဲ့ အစီအစဉ်ပြောင်းပါ (အပေါ်ဆုံးက အောက်ဘားရဲ့ ဘယ်ဘက်ဆုံး)။ Screen ကို ဘယ်/ညာ ပွတ်ဆွဲလည်း Tab ပြောင်းနိုင်ပါတယ်။ အမှန်ခြစ် ဖြုတ်ရင် Tab ကို ဖျောက်ထားပါမယ် (data မပျက်ပါ)။ ဒီဖုန်း/ကွန်ပျူတာမှာ user တစ်ဦးချင်းအလိုက် သိမ်းပါတယ်။</p>
         <div id="listTabSettings" class="space-y-2"></div>
         <div class="flex gap-2">
           <button type="button" onclick="restoreDefaultTabs()" data-guest-allowed class="h-11 px-4 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">မူလအတိုင်း</button>
@@ -1110,7 +1101,6 @@
       if (!q) return true;
       return [r.date, r.shift, r.boatName, r.shipper, r.checkerName, r.inspectorName, 'H-' + r.hatch, r.remarks, extra].join(' ').toLowerCase().includes(q.trim().toLowerCase());
     }
-    function runAllRecordsSearch() { renderAllRecordsTable(); }
     function runAttendanceSearch() { renderAttendanceTable(); }
     function toggleAdminManualEntry() {
       const role = appData.currentUser && appData.currentUser.role;
@@ -1143,11 +1133,11 @@
 
     // ===== TAB LAYOUT (order + hidden tabs; a personal preference kept on this device) =====
     const TAB_DEFS = [
-      { id: 'tabEntry', btn: 'btnTabEntry', name: 'DATA ENTRY' }, { id: 'tabPicker', btn: 'btnTabPicker', name: 'CLIENT PICKER' },
-      { id: 'tabTemplate', btn: 'btnTabTemplate', name: 'INTAKE' }, { id: 'tabRecords', btn: 'btnTabRecords', name: 'ALL RECORDS' },
-      { id: 'tabAttendance', btn: 'btnTabAttendance', name: 'SHIFT ATTENDANCE' }, { id: 'tabAssistant', btn: 'btnTabAssistant', name: 'DATA ASSISTANT' }
+      { id: 'tabEntry', btn: 'btnTabEntry', name: 'DATA ENTRY' }, { id: 'tabTemplate', btn: 'btnTabTemplate', name: 'INTAKE' },
+      { id: 'tabAssistant', btn: 'btnTabAssistant', name: 'AI ASSISTANT' }, { id: 'tabPicker', btn: 'btnTabPicker', name: 'CLIENT PICKER' },
+      { id: 'tabAttendance', btn: 'btnTabAttendance', name: 'SHIFT ATTENDANCE' }
     ];
-    const TAB_LAYOUT_PREFIX = 'VD_TAB_LAYOUT:';
+    const TAB_LAYOUT_PREFIX = 'VD_TAB_LAYOUT_V7:';
     let currentTabId = 'tabEntry';
     let tabLayoutMemory = {};
     function tabLayoutKey() { return TAB_LAYOUT_PREFIX + (appData.currentUser?.id || 'local'); }
@@ -1172,14 +1162,14 @@
     }
     function applyTabLayout() {
       const bar = document.getElementById('tabButtons'); if (!bar) return;
-      const visible = getVisibleTabIds(); let number = 0;
+      const visible = getVisibleTabIds();
       const order = getTabLayout().order;
       const wanted = [...order.map(id => TAB_DEFS.find(t => t.id === id).btn), 'btnTabSettings'];
       if (wanted.join() !== [...bar.children].map(el => el.id).join()) wanted.forEach(id => bar.appendChild(document.getElementById(id)));
       order.forEach(id => {
         const def = TAB_DEFS.find(t => t.id === id), button = document.getElementById(def.btn);
         const show = visible.includes(id); button.style.display = show ? '' : 'none';
-        if (show) button.querySelector('span').textContent = `${++number}. ${def.name}`;
+        if (show) button.querySelector('span').textContent = def.name;
       });
       if (!visible.includes(currentTabId)) switchTab(visible[0]);
     }
@@ -1217,13 +1207,97 @@
     }
     function restoreDefaultTabs() { storeTabLayout({ order: TAB_DEFS.map(t => t.id), hidden: [] }); applyTabLayout(); renderTabSettings(); }
 
+    // ===== SWIPE LEFT / RIGHT TO CHANGE TAB =====
+    function swipeToNeighbourTab(step) {
+      const visible = getVisibleTabIds(); const next = visible[visible.indexOf(currentTabId) + step];
+      if (!next) return false;
+      switchTab(next);
+      applyGuestUiLocks();
+      window.scrollTo(0, 0);
+      const section = document.getElementById(next);
+      section.classList.remove('slide-from-right', 'slide-from-left'); void section.offsetWidth;
+      section.classList.add(step > 0 ? 'slide-from-right' : 'slide-from-left');
+      document.getElementById(TAB_DEFS.find(t => t.id === next).btn).scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      return true;
+    }
+    // a swipe that starts on a control or on something that scrolls sideways belongs to that element
+    function swipeBelongsToElement(el, root) {
+      for (; el && el !== root; el = el.parentElement) {
+        if (el.matches('input, textarea, select, [contenteditable="true"], [data-no-swipe]')) return true;
+        if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(getComputedStyle(el).overflowX)) return true;
+      }
+      return false;
+    }
+    function initSwipeTabs() {
+      const area = document.querySelector('main'); let start = null;
+      area.addEventListener('touchstart', e => {
+        const t = e.touches[0];
+        // the screen edges are left to the phone's own "back" gesture
+        start = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 && !swipeBelongsToElement(e.target, area)
+          ? { x: t.clientX, y: t.clientY, time: Date.now() } : null;
+      }, { passive: true });
+      area.addEventListener('touchmove', e => { if (e.touches.length > 1) start = null; }, { passive: true });
+      area.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+      area.addEventListener('touchend', e => {
+        if (!start) return;
+        const t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y, quick = Date.now() - start.time < 800; start = null;
+        if (quick && Math.abs(dx) >= 70 && Math.abs(dx) > Math.abs(dy) * 1.7) swipeToNeighbourTab(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      // keep the bottom bar out of the way while the phone keyboard is open
+      const typing = el => el?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([readonly])');
+      let showTimer = null;
+      document.addEventListener('focusin', e => { if (typing(e.target)) { clearTimeout(showTimer); document.body.classList.add('is-typing'); } });
+      // shown again only after the tap has finished, so the bar cannot jump under the finger and swallow a Send / Save tap
+      document.addEventListener('focusout', () => { clearTimeout(showTimer); showTimer = setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove('is-typing'); }, 350); });
+    }
+
+    // ===== INTAKE SHEET ZOOM =====
+    const INTAKE_ZOOM_KEY = 'VD_INTAKE_ZOOM', ZOOM_MIN = 0.25, ZOOM_MAX = 2;
+    let intakeZoom = 1; // a number, or 'fit' to show the whole width
+    try { const saved = localStorage.getItem(INTAKE_ZOOM_KEY); if (saved === 'fit') intakeZoom = 'fit'; else if (Number(saved) >= ZOOM_MIN && Number(saved) <= ZOOM_MAX) intakeZoom = Number(saved); } catch (e) {}
+    let intakeScale = 1; // the scale actually on screen
+    function applyIntakeZoom() {
+      const box = document.getElementById('intakeScroller'), table = document.getElementById('tblTemplate');
+      if (!box || !table || !box.clientWidth) return; // tab is hidden
+      const style = getComputedStyle(box); const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      table.style.zoom = 1;
+      const hatchColumns = table.querySelectorAll('.template-hatch-th').length;
+      table.style.width = `${Math.max(room, 440 + hatchColumns * 70)}px`;
+      const natural = table.offsetWidth;
+      intakeScale = intakeZoom === 'fit' ? Math.max(ZOOM_MIN, Math.min(1, Math.floor(room / natural * 1000) / 1000)) : intakeZoom;
+      table.style.zoom = intakeScale;
+      document.getElementById('intakeZoomLabel').textContent = `${Math.round(intakeScale * 100)}%`;
+      document.getElementById('btnZoomFit').setAttribute('aria-pressed', String(intakeZoom === 'fit'));
+    }
+    function setIntakeZoom(value) {
+      intakeZoom = value === 'fit' ? 'fit' : Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)) * 100) / 100;
+      try { localStorage.setItem(INTAKE_ZOOM_KEY, String(intakeZoom)); } catch (e) {}
+      applyIntakeZoom();
+    }
+    function stepIntakeZoom(direction) { setIntakeZoom(intakeScale * (direction > 0 ? 1.2 : 1 / 1.2)); }
+    function initIntakePinchZoom() {
+      const box = document.getElementById('intakeScroller'); let pinch = null;
+      const gap = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      const middle = e => (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.getBoundingClientRect().left;
+      box.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { gap: gap(e) || 1, scale: intakeScale, content: (box.scrollLeft + middle(e)) / intakeScale }; }, { passive: true });
+      box.addEventListener('touchmove', e => {
+        if (!pinch || e.touches.length !== 2) return;
+        e.preventDefault();
+        setIntakeZoom(pinch.scale * gap(e) / pinch.gap);
+        box.scrollLeft = pinch.content * intakeScale - middle(e); // keep the pinched column under the fingers
+      }, { passive: false });
+      const end = e => { if (e.touches.length < 2) pinch = null; };
+      box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
+      window.addEventListener('resize', applyIntakeZoom);
+    }
+
     // TAB SWITCHING SYSTEM
     function switchTab(tabId) {
       const visibleTabs = getVisibleTabIds();
       if (!visibleTabs.includes(tabId)) tabId = visibleTabs[0];
       currentTabId = tabId;
 
-      ['tabEntry', 'tabPicker', 'tabTemplate', 'tabRecords', 'tabAttendance', 'tabAssistant'].forEach(id => {
+      ['tabEntry', 'tabPicker', 'tabTemplate', 'tabAttendance', 'tabAssistant'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -1235,7 +1309,6 @@
         { id: 'tabEntry', btn: 'btnTabEntry' },
         { id: 'tabPicker', btn: 'btnTabPicker' },
         { id: 'tabTemplate', btn: 'btnTabTemplate' },
-        { id: 'tabRecords', btn: 'btnTabRecords' },
         { id: 'tabAttendance', btn: 'btnTabAttendance' },
         { id: 'tabAssistant', btn: 'btnTabAssistant' }
       ];
@@ -1252,7 +1325,6 @@
 
       if (tabId === 'tabPicker') runShipperFilter();
       if (tabId === 'tabTemplate') renderTemplateTable();
-      if (tabId === 'tabRecords') renderAllRecordsTable();
       if (tabId === 'tabAttendance') renderAttendanceTable();
       if (tabId === 'tabAssistant') renderAssistantMessages();
     }
@@ -1418,7 +1490,7 @@
         const label = document.getElementById('lblShipperForm');
         if (label && label.textContent === 'Clients · View Only') label.textContent = 'Add or Edit Client';
         ['btnSystemMenu', 'btnHeaderChat', 'btnHeaderNoti', 'btnHeaderShare', 'menuBtnShare'].forEach(id => { const el=document.getElementById(id); if(el) el.style.display=''; });
-        const accountControls = document.getElementById('dataEntryAccountControls'); if (accountControls) accountControls.style.display = '';
+        updateDataEntryAccountControls(currentTabId);
         document.querySelectorAll('button[onclick*="openChatModal"], button[onclick*="openNotiModal"]').forEach(el => { el.style.display = ''; el.disabled = false; el.removeAttribute('aria-hidden'); });
         return;
       }
@@ -1478,15 +1550,15 @@
         document.getElementById(id).style.display = isSuperAdmin ? '' : 'none';
       });
 
-      ['btnTabPicker', 'btnTabTemplate', 'btnTabRecords', 'btnTabAttendance', 'btnGearBoat', 'btnHeaderShare', 'menuBtnVessels', 'menuBtnShippers', 'menuBtnShare', 'menuBtnExcel'].forEach(id => {
+      ['btnTabPicker', 'btnTabTemplate', 'btnTabAttendance', 'btnGearBoat', 'btnHeaderShare', 'menuBtnVessels', 'menuBtnShippers', 'menuBtnShare', 'menuBtnExcel'].forEach(id => {
         const el=document.getElementById(id); if(el) el.style.display = isMember ? 'none' : '';
       });
       if (isGuest) ['btnGearBoat','btnHeaderShare','menuBtnVessels','menuBtnShare'].forEach(id => { const el=document.getElementById(id); if(el) el.style.display='none'; });
       const chatForm=document.querySelector('#modalChat form'); if(chatForm) chatForm.querySelectorAll('textarea,button').forEach(el => { el.disabled=isGuest; });
       document.getElementById('btnAdminManualEntry').style.display = (!isGuest && canManualEntry) ? 'flex' : 'none';
-      updateDataEntryAccountControls(document.querySelector('.tab-btn.bg-cyan-600')?.id === 'btnTabEntry' ? 'tabEntry' : 'other');
+      updateDataEntryAccountControls(currentTabId);
       if (isGuest) {
-        ['btnTabPicker','btnTabTemplate','btnTabRecords','btnTabAttendance','btnTabAssistant','btnTabEntry'].forEach(id => { const el=document.getElementById(id); if(el) el.style.display=''; });
+        ['btnTabPicker','btnTabTemplate','btnTabAttendance','btnTabAssistant','btnTabEntry'].forEach(id => { const el=document.getElementById(id); if(el) el.style.display=''; });
         const form=document.getElementById('memberEntryFormWrapper'); if(form) form.style.display='none';
         const clients=document.getElementById('menuBtnShippers'); if(clients) clients.style.display='';
       }
@@ -1762,7 +1834,6 @@
             const box = document.getElementById('listChatMessages'); box.scrollTop = box.scrollHeight;
           }
           if (!document.getElementById('tabTemplate').classList.contains('hidden')) renderTemplateTable();
-          if (!document.getElementById('tabRecords').classList.contains('hidden')) renderAllRecordsTable();
           if (!document.getElementById('tabPicker').classList.contains('hidden')) runShipperFilter();
           if (!document.getElementById('tabAttendance').classList.contains('hidden')) renderAttendanceTable();
           } catch (uiErr) { /* a display error must never block syncing */ }
@@ -2842,7 +2913,6 @@
       const shown = id => !document.getElementById(id).classList.contains('hidden');
       if (shown('tabPicker')) runShipperFilter();
       if (shown('tabTemplate')) renderTemplateTable();
-      if (shown('tabRecords')) renderAllRecordsTable();
       if (shown('tabAttendance')) renderAttendanceTable();
       if (shown('tabAssistant')) renderAssistantMessages();
     }
@@ -2910,7 +2980,6 @@
       const qh = document.getElementById('templateQtyHeader');
       m.hatches.forEach(n => { const th = document.createElement('th'); th.className = 'template-hatch-th py-2 px-2 border border-slate-300'; th.textContent = n; qh.parentNode.insertBefore(th, qh); });
       document.getElementById('templateHatchGroup').colSpan = m.hatches.length;
-      document.getElementById('tblTemplate').style.minWidth = `${440 + m.hatches.length * 70}px`;
       const templateUnit = m.units.length === 1 ? m.units[0] : (active.unit || 'KG');
       qh.textContent = `TOTAL (${templateUnit === 'KG' ? 'Kg' : templateUnit}${m.units.length > 1 ? ' / MIXED' : ''})`;
       document.getElementById('templateTonHeader').textContent = 'WEIGHT MT';
@@ -2919,7 +2988,7 @@
       const totalCells = t => `${hatchCells(t)}<td class="py-2 px-2 border-r text-right">${t.mixed ? '-' : `${formatDecimal3(t.qty)} ${esc(t.unit)}`}</td><td class="py-2 px-2 border-r text-right">${t.tons === null ? '-' : t.tons.toFixed(3)}</td>`;
       const addRow = (parent, className, html) => { const tr = document.createElement('tr'); tr.className = className; tr.innerHTML = html; parent.appendChild(tr); };
       const shiftStyle = { Day: 'intake-day-total bg-amber-100 text-amber-900', Night: 'intake-night-total bg-indigo-100 text-indigo-900' };
-      if (!m.hasRecords) { addRow(tbody, '', `<td colspan="${m.hatches.length + 6}" class="py-6 text-slate-400">No records.</td>`); return; }
+      if (!m.hasRecords) { addRow(tbody, '', `<td colspan="${m.hatches.length + 6}" class="py-6 text-slate-400">No records.</td>`); applyIntakeZoom(); return; }
       m.days.forEach(d => {
         d.shifts.forEach(group => {
           group.entries.forEach(e => {
@@ -2937,6 +3006,7 @@
         addRow(tfoot, `${shiftStyle[group.shift]} font-extrabold border-t border-slate-300`, `<td colspan="3" class="py-2.5 px-3 text-left border-r">${label} GRAND TOTAL (${esc(group.total.unit)})</td>${totalCells(group.total)}<td></td>`);
       });
       addRow(tfoot, 'bg-slate-200 font-black text-slate-800 border-t-2 border-slate-400', `<td colspan="3" class="py-2.5 px-3 text-left border-r">GRAND TOTAL (${esc(m.grand.unit)})</td>${totalCells(m.grand)}<td></td>`);
+      applyIntakeZoom();
     }
 
     function renderAttendanceTable() {
@@ -2954,19 +3024,6 @@
         }
         const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 border-b';
         tr.innerHTML = `<td class="py-2.5 px-3 font-bold">${r.date}</td><td class="py-2.5 px-3 font-bold">${r.shift}</td><td class="py-2.5 px-3 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2.5 px-3">${esc(r.checkerName||'Member')}</td><td class="py-2.5 px-3 font-bold text-cyan-700">H-${r.hatch}${inspectorLine(r)}</td><td class="py-2.5 px-3 text-[11px] font-mono">S: ${r.commencedTime||'-'}<br>E: ${r.completedTime||'-'}</td><td class="py-2.5 px-3">${stHtml}</td><td class="py-2.5 px-3 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-3 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)} MT</td><td class="py-2.5 px-3 text-[9px]">${r.lastModifiedBy?`Edited: ${r.lastModifiedBy}`:'Original'}</td>`;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function renderAllRecordsTable() {
-      const tbody = document.getElementById('tblAllRecordsBody'); tbody.innerHTML = '';
-      const q = (document.getElementById('searchAllRecords') || {}).value || '';
-      const active = getActiveBoat();
-      const filtered = active ? appData.records.filter(r => r.boatId === active.id && matchesSearch(r, q)) : [];
-      if (filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-slate-400">No records found.</td></tr>'; return; }
-      filtered.forEach(r => {
-        const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 text-xs border-b';
-        tr.innerHTML = `<td class="py-2 px-2.5">${r.date}</td><td class="py-2 px-2.5">${r.shift}</td><td class="py-2 px-2.5">${esc(r.boatName)}</td><td class="py-2 px-2.5 font-bold text-indigo-700">${esc(getRecordJobNo(r)||'—')}</td><td class="py-2 px-2.5 font-bold text-cyan-700">H-${r.hatch}${inspectorLine(r)}</td><td class="py-2 px-2.5">${esc(r.shipper)}</td><td class="py-2 px-2.5 text-slate-500">${esc(r.checkerName)}</td><td class="py-2 px-2.5 text-right font-bold">${formatDecimal3(r.dTotal)} ${displayRecordUnit(r)}</td><td class="py-2.5 px-2.5 text-right font-bold text-emerald-600">${r.totalTons.toFixed(3)}</td><td class="py-2.5 px-2.5 text-center">${isGuestMode() ? '<span class="text-[10px] text-slate-400">View only</span>' : `<button onclick="editRecord('${r.id}')" class="w-7 h-7 rounded bg-cyan-50 text-cyan-600 mr-1"><i class="fa-solid fa-pen"></i></button><button onclick="deleteRecord('${r.id}')" class="w-7 h-7 rounded bg-rose-50 text-rose-500"><i class="fa-solid fa-trash"></i></button>`}</td>`;
         tbody.appendChild(tr);
       });
     }
@@ -3043,7 +3100,7 @@
       appData.activeBoatId = id;
       saveData(true);
       renderAll();
-      renderTemplateTable(); renderAllRecordsTable(); renderAttendanceTable(); runShipperFilter();
+      renderTemplateTable(); renderAttendanceTable(); runShipperFilter();
     }
     
     function renderActiveBoatUI() {
@@ -3548,7 +3605,7 @@
           ? 'Choose Google Drive in the Android save screen.'
           : 'Choose Downloads or a folder in the Android save screen.');
       } else if (notify && method === 'browser') {
-        if (isAndroidWebView()) { openSaveModal(false); setBackupStatus('backupStatus', 'ဒီ app မှာ ဖိုင် Download မရနိုင်ပါ။ "Backup စာသား Copy" ကို သုံးပါ။', false); }
+        if (isAndroidWebView()) { openSaveModal(); setBackupStatus('backupStatus', NO_DOWNLOAD_IN_APP, false); }
         else showToast(saveTarget === 'googleDrive'
           ? 'Download စတင်ခိုင်းထားပါသည်။ ဖိုင်ရောက်ကြောင်း စစ်ပြီးမှ Google Drive သို့ တင်ပါ။'
           : 'Download စတင်ခိုင်းထားပါသည်။ Downloads ထဲမှာ ဖိုင်ရှိမရှိ စစ်ပါ။');
@@ -3562,7 +3619,7 @@
     function backupSystemData() {
       closeMenu();
       if (denyGuestWrite()) return;
-      openSaveModal(false);
+      openSaveModal();
     }
     function saveBackupTo(target) {
       closeBackupDestination();
@@ -3624,16 +3681,11 @@
     function encodeBackupText(payload) { return BACKUP_TEXT_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(payload)))); }
     function parseBackupText(text) {
       const raw = String(text || '').replace(/^﻿/, '').trim();
-      if (!raw) throw new Error('Backup စာသား မရှိပါ');
-      if (raw.startsWith('{')) { try { return JSON.parse(raw); } catch (e) { throw new Error('Backup စာသား မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); } }
-      if (!raw.startsWith(BACKUP_TEXT_PREFIX)) throw new Error(`Backup စာသားသည် ${BACKUP_TEXT_PREFIX} ဖြင့် စရပါမည်`);
+      if (!raw) throw new Error('Backup ဖိုင် ဗလာဖြစ်နေပါသည်');
+      if (raw.startsWith('{')) { try { return JSON.parse(raw); } catch (e) { throw new Error('Backup ဖိုင် မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); } }
+      if (!raw.startsWith(BACKUP_TEXT_PREFIX)) throw new Error(`ဒီဖိုင်သည် SGS backup ဖိုင် မဟုတ်ပါ`);
       try { return JSON.parse(decodeURIComponent(escape(atob(raw.slice(BACKUP_TEXT_PREFIX.length).replace(/[\s​-‍﻿]/g, ''))))); }
-      catch (e) { throw new Error('Backup စာသား မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); }
-    }
-    function describeBackup(payload) {
-      const c = validateRestoredWorkspace(payload);
-      const when = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString('en-GB') : 'ရက်စွဲမသိ';
-      return `${c.boats.length} MV · ${c.records.length} မှတ်တမ်း · ${c.users.length} user · ${when}`;
+      catch (e) { throw new Error('Backup ဖိုင် မပြည့်စုံပါ သို့မဟုတ် ပျက်နေပါသည်'); }
     }
 
     // writes to device storage and reads it back, so "Saved" is only shown when it is true
@@ -3653,95 +3705,68 @@
       el.textContent = message; el.className = `text-[11px] font-bold whitespace-pre-wrap break-words rounded-xl p-2.5 ${message ? '' : 'hidden'} ${good ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200'}`;
     }
     function resetSaveModal() {
-      document.getElementById('txtBackupOutput').value = ''; document.getElementById('wrapBackupOutput').classList.add('hidden');
-      document.getElementById('txtBackupRestore').value = '';
-      ['saveStatus', 'backupStatus', 'restoreStatus'].forEach(id => setBackupStatus(id, ''));
+      ['saveStatus', 'backupStatus'].forEach(id => setBackupStatus(id, ''));
       document.getElementById('linkBackupFile').classList.add('hidden');
     }
-    function openSaveModal(restoreOnly = false) {
+    function currentBackupText() { return encodeBackupText(buildBackupPayload(appData)); }
+    function defaultBackupName() {
+      const d = new Date(), two = n => String(n).padStart(2, '0');
+      return `sgs-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`;
+    }
+    // Burmese and spaces are kept; only characters that phones and PCs refuse in file names are replaced
+    function cleanBackupName(raw) {
+      const name = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]+/g, '-').trim()
+        .replace(/(\.json)+$/i, '').replace(/^[.\s]+|[.\s]+$/g, '');
+      const short = Array.from(name).slice(0, 60).join('').trim();
+      return short ? `${short}.json` : '';
+    }
+    function openSaveModal() {
       resetSaveModal();
-      document.getElementById('saveSection').classList.toggle('hidden', restoreOnly);
-      document.getElementById('btnShareBackup').style.display = typeof navigator.share === 'function' && typeof navigator.canShare === 'function' ? '' : 'none';
+      document.getElementById('inputBackupName').value = defaultBackupName();
       let previous = null; try { previous = localStorage.getItem(PRE_RESTORE_KEY); } catch (e) {}
-      document.getElementById('btnPreviousData').style.display = previous && !restoreOnly ? '' : 'none';
+      document.getElementById('btnPreviousData').style.display = previous ? '' : 'none';
       document.getElementById('modalSave').classList.remove('hidden');
     }
     function closeSaveModal() { document.getElementById('modalSave').classList.add('hidden'); resetSaveModal(); }
     function handleSaveButton() {
       if (denyGuestWrite()) return;
-      openSaveModal(false);
+      openSaveModal();
       const result = verifySaveToDevice();
-      if (!result.ok) { setBackupStatus('saveStatus', `❌ ဖုန်းထဲမှာ သိမ်း၍ မရပါ — ${result.error}\nအောက်က Backup ကို ချက်ချင်း ကူးယူထားပါ။`, false); return; }
+      if (!result.ok) { setBackupStatus('saveStatus', `❌ ဖုန်းထဲမှာ သိမ်း၍ မရပါ — ${result.error}\nအောက်က Backup ဖိုင်ကို ချက်ချင်း Save လုပ်ထားပါ။`, false); return; }
       if (appData.cloudUrl) pushToCloud();
       const unsent = document.getElementById('inputDTotal').value.trim();
       setBackupStatus('saveStatus', `✅ ဖုန်းထဲမှာ သိမ်းပြီး — ${new Date().toLocaleTimeString('en-GB')}\n${appData.boats.length} MV · ${appData.records.length} မှတ်တမ်း`
         + (unsent ? '\n⚠ Form ထဲက entry ကို Submit မနှိပ်ရသေးလို့ မပါသေးပါ။' : ''));
     }
 
-    function currentBackupText() { return encodeBackupText(buildBackupPayload(appData)); }
-    function showBackupText(text) {
-      const area = document.getElementById('txtBackupOutput');
-      area.value = text; document.getElementById('wrapBackupOutput').classList.remove('hidden');
+    const NO_DOWNLOAD_IN_APP = '❌ ဒီ app (APK) ထဲမှာ ဖိုင် Download မရနိုင်ပါ။ Backup ဖိုင် မထွက်သေးပါ။ App လုပ်ပေးသူကို Android file bridge (AndroidFileBridge) ထည့်ခိုင်းရပါမယ်။';
+    // starts the download and reports only what the page can really know
+    function deliverBackupFile(payload, filename) {
+      const text = JSON.stringify(payload, null, 2);
+      const method = downloadBinaryFile(filename, 'application/json', btoa(unescape(encodeURIComponent(text))), new Blob([text], { type: 'application/json;charset=utf-8' }));
+      const link = document.getElementById('linkBackupFile'); link.classList.add('hidden');
+      if (method === 'native') setBackupStatus('backupStatus', `ဖိုင်သိမ်းမယ့် နေရာကို ရွေးပါ — ${filename}`);
+      else if (method === 'browser' && !isAndroidWebView()) {
+        link.href = lastDownload.url; link.download = lastDownload.filename; link.textContent = `ဖိုင်မကျသေးရင် ဒီမှာ နှိပ်ပါ — ${filename}`; link.classList.remove('hidden');
+        setBackupStatus('backupStatus', `⬇ Download စတင်ပါပြီ — ${filename}\nDownloads folder ထဲမှာ ဖိုင် ရောက်မရောက် စစ်ပါ။`);
+      } else setBackupStatus('backupStatus', NO_DOWNLOAD_IN_APP, false);
     }
-    function selectBackupText() { const area = document.getElementById('txtBackupOutput'); area.focus(); area.select(); area.setSelectionRange(0, area.value.length); }
-    async function writeClipboard(text) {
-      try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
-      const area = document.createElement('textarea');
-      area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
-      document.body.appendChild(area); area.select(); area.setSelectionRange(0, text.length);
-      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      area.remove(); return ok;
-    }
-    async function copyBackupText(text = null) {
+    function submitBackupName(event) {
+      event?.preventDefault();
       if (denyGuestWrite()) return;
-      let value; try { value = text || currentBackupText(); } catch (e) { setBackupStatus('backupStatus', `Backup ပြင်ဆင်၍ မရပါ — ${e.message}`, false); return; }
-      showBackupText(value);
-      const ok = await writeClipboard(value);
-      const size = `စာလုံး ${value.length.toLocaleString()} လုံး`;
-      setBackupStatus('backupStatus', ok
-        ? `📋 Copy ကူးပြီးပါပြီ (${size})။ Email draft သို့မဟုတ် Google Docs ထဲ Paste လုပ်ပြီး သိမ်းပါ။\nပြီးရင် အဲဒီကနေ ပြန်ကူး → အောက်က Restore အကွက်ထဲ Paste → "စစ်ဆေးရန်" နှိပ်ပြီး အတည်ပြုပါ။`
-        : `Copy အလိုအလျောက် မရပါ (${size})။ အောက်က စာသားကို "အားလုံးရွေး" နှိပ်ပြီး ကိုယ်တိုင် Copy ကူးပါ။`, ok);
+      const input = document.getElementById('inputBackupName'); const filename = cleanBackupName(input.value);
+      if (!filename) { document.getElementById('linkBackupFile').classList.add('hidden'); setBackupStatus('backupStatus', '❌ File Name ထည့်ပါ။', false); input.focus(); return; }
+      input.value = filename.replace(/\.json$/, ''); input.blur();
+      try { deliverBackupFile(buildBackupPayload(appData), filename); }
+      catch (e) { setBackupStatus('backupStatus', `❌ Backup မရပါ — ${e?.message || e}`, false); }
     }
-    function copyPreviousData() {
-      let previous = null; try { previous = localStorage.getItem(PRE_RESTORE_KEY); } catch (e) {}
-      if (previous) copyBackupText(previous);
-    }
-    async function shareBackupFile() {
+    function downloadPreviousData() {
       if (denyGuestWrite()) return;
-      try {
-        // .txt because Android share sheets commonly refuse .json
-        const file = new File([currentBackupText()], `sgs-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`, { type: 'text/plain' });
-        if (!navigator.canShare?.({ files: [file] })) throw new Error('ဒီ app မှာ ဖိုင် Share မရပါ');
-        await navigator.share({ files: [file], title: 'SGS Backup' });
-        setBackupStatus('backupStatus', 'Share ပြီးပါပြီ။ ပို့လိုက်တဲ့ နေရာမှာ ဖိုင် ရောက်မရောက် စစ်ပါ။');
-      } catch (e) {
-        if (e?.name !== 'AbortError') setBackupStatus('backupStatus', `Share မရပါ — ${e?.message || ''}\n"Backup စာသား Copy" ကို သုံးပါ။`, false);
-      }
-    }
-    function downloadBackupFromSaveModal() {
-      if (denyGuestWrite()) return;
-      try {
-        const result = downloadBackupSnapshot(appData, 'manual', false, 'device');
-        if (result.method === 'browser' && lastDownload) {
-          const link = document.getElementById('linkBackupFile');
-          link.href = lastDownload.url; link.download = lastDownload.filename; link.textContent = `ဖိုင်မကျသေးရင် ဒီမှာ နှိပ်ပါ — ${lastDownload.filename}`; link.classList.remove('hidden');
-        }
-        if (result.method === 'native') setBackupStatus('backupStatus', 'ဖိုင်သိမ်းမယ့် နေရာကို ရွေးပါ။');
-        else if (result.method === 'browser' && !isAndroidWebView()) setBackupStatus('backupStatus', 'Download စတင်ခိုင်းထားပါတယ်။ Downloads folder ထဲမှာ ဖိုင် ရောက်မရောက် စစ်ပါ။');
-        else setBackupStatus('backupStatus', 'ဒီ app မှာ ဖိုင် Download မရနိုင်ပါ။ "Backup စာသား Copy" ကို သုံးပါ။', false);
-      } catch (e) { setBackupStatus('backupStatus', `Download မရပါ — ${e?.message || e}\n"Backup စာသား Copy" ကို သုံးပါ။`, false); }
-    }
-    function checkPastedBackup() {
-      try { setBackupStatus('restoreStatus', `✅ Backup ကောင်းပါတယ် — ${describeBackup(parseBackupText(document.getElementById('txtBackupRestore').value))}`); }
-      catch (e) { setBackupStatus('restoreStatus', `❌ ${e.message}`, false); }
-    }
-    function restorePastedBackup() {
-      if (denyGuestWrite()) return;
-      try { if (applyRestore(parseBackupText(document.getElementById('txtBackupRestore').value))) closeSaveModal(); }
-      catch (e) { setBackupStatus('restoreStatus', `❌ Restore မအောင်မြင်ပါ — ${e.message}`, false); }
+      try { deliverBackupFile(parseBackupText(localStorage.getItem(PRE_RESTORE_KEY)), 'sgs-before-restore.json'); }
+      catch (e) { setBackupStatus('backupStatus', `❌ ${e?.message || e}`, false); }
     }
 
-    // shared by file restore and pasted-text restore
+    // restore from a chosen backup file
     function applyRestore(parsed) {
       const candidate = validateRestoredWorkspace(parsed);
       const stamp = parsed.exportedAt ? ` (${parsed.exportedAt})` : '';
@@ -3759,7 +3784,7 @@
       catch (storageError) { throw new Error('Local storage could not save restored backup'); }
       appData = next;
       saveData(); loadData(); renderAll();
-      renderTemplateTable(); renderAllRecordsTable(); renderAttendanceTable(); runShipperFilter();
+      renderTemplateTable(); renderAttendanceTable(); runShipperFilter();
       showToast('Backup ကို စစ်ဆေးပြီး Restore လုပ်ပြီးပါပြီ။');
       return true;
     }
@@ -3816,6 +3841,8 @@
       renderAll();
       switchTab(getVisibleTabIds()[0]);
       applyGuestUiLocks();
+      initSwipeTabs();
+      initIntakePinchZoom();
       if (appData.setupDone && appData.cloudUrl) pullFromCloud(false);
     });
   </script>
