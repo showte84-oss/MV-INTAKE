@@ -77,7 +77,7 @@
   <header class="bg-slate-950 text-white sticky top-0 z-40 shadow-md">
     <!-- Row 1: VESSEL DETAIL Title -->
     <div class="max-w-7xl mx-auto px-3 pt-2 pb-1 border-b border-slate-900 flex items-center justify-between">
-      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES <small style="font-size:9px;opacity:.65">v7.5</small></span>
+      <span id="appTitle" class="text-xs sm:text-sm font-black tracking-widest text-slate-100 uppercase">SGS VESSEL NOTES <small style="font-size:9px;opacity:.65">v7.7</small></span>
       <button type="button" id="btnHeaderSave" onclick="handleSaveButton()" class="ml-auto mr-2 h-8 px-3 rounded-lg bg-emerald-500 active:bg-emerald-600 text-slate-950 text-[11px] font-black" title="Save &amp; Backup">💾 SAVE</button>
       <span id="badgeOrgCode" class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">SECURE</span>
     </div>
@@ -892,6 +892,7 @@
       </div>
       <div class="p-4 overflow-y-auto space-y-4 text-xs custom-scroll">
         <input type="url" id="inputCloudUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full h-11 bg-slate-50 border border-slate-300 rounded-xl px-3 font-mono text-xs text-slate-800">
+        <p id="cloudStatusText" class="rounded-xl border border-slate-300 bg-slate-50 p-3 font-bold text-slate-800 break-words"></p>
         <div class="flex items-center space-x-2 pt-1">
           <button onclick="saveCloudConfig()" class="flex-1 h-11 bg-cyan-600 text-white rounded-xl font-extrabold">Connect</button>
           <button onclick="disconnectCloud()" class="h-11 px-4 bg-slate-200 text-slate-700 rounded-xl font-bold">Disconnect</button>
@@ -1622,7 +1623,7 @@
     }
 
     // Cloud Sync (DIRECT CONNECTION VERIFIED)
-    function openCloudModal() { document.getElementById('inputCloudUrl').value = appData.cloudUrl; document.getElementById('modalCloud').classList.remove('hidden'); }
+    function openCloudModal() { showCloudStatus(); document.getElementById('inputCloudUrl').value = appData.cloudUrl; document.getElementById('modalCloud').classList.remove('hidden'); }
     function closeCloudModal() { document.getElementById('modalCloud').classList.add('hidden'); }
     function handleCloudClick() { (!appData.sessionLocked && appData.currentUser.role === 'SUPER_ADMIN') ? openCloudModal() : forceCloudPull(); }
     function disconnectCloud() {
@@ -1759,11 +1760,12 @@
       if (next.users.length === 0) next.users = toList(appData.users);
       next.shippers = shippers; next.shipperTargets = targets; next.shipperUnits = Object.fromEntries(Object.entries(cargoUnits).map(([n, x]) => [n, x.unit])); next.shipperQualities = Object.fromEntries(Object.entries(qualities).map(([n, x]) => [n, x.quality])); next.shipperQualityTimes = Object.fromEntries(Object.entries(qualities).map(([n, x]) => [n, tsOf(x)])); next.deleted = tomb;
 
-      const asPayload = n => ({
+      // shipperQualityTimes stays on the phone: its keys are not legal Firebase keys
+      const asPayload = ({ shipperQualityTimes, ...n }) => ({
         ...n,
         shipperTargets: Object.entries(n.shipperTargets).map(([name, t]) => ({ name, quantity: t.quantity, unit: t.unit, updatedAt: tsOf(t) })),
         shipperUnits: Object.entries(n.shipperUnits || {}).map(([name, unit]) => ({ name, unit, updatedAt: tsOf(unit) })),
-        shipperQualities: Object.entries(n.shipperQualities || {}).map(([name, quality]) => ({ name, quality, updatedAt: n.shipperQualityTimes[name] || 0 })),
+        shipperQualities: Object.entries(n.shipperQualities || {}).map(([name, quality]) => ({ name, quality, updatedAt: next.shipperQualityTimes[name] || 0 })),
         deleted: Object.entries(n.deleted).map(([k, t]) => ({ k, t }))
       });
       const mergedCanon = canonPayload(asPayload(next));
@@ -1791,7 +1793,7 @@
           catch (e) { useEtag = false; }
         }
         if (!res) res = await fetch(endpoint + '?t=' + Date.now());
-        if (!res.ok) throw new Error('pull failed');
+        if (!res.ok) throw new Error('pull failed ' + res.status);
         let remote = await res.json();
 
         // one-time move of data stored by the old version under organizations/<CODE>
@@ -1836,13 +1838,14 @@
           }
           if (put) {
             if (put.status === 412) pendingSync = true;          // remote changed while merging - redo
-            else if (!put.ok) throw new Error('push failed');
+            else if (!put.ok) throw new Error('push failed ' + put.status);
             else if (migrated) { appData.legacyOrg = ''; saveData(true); showToast('Cloud data moved to the new format'); }
           }
         }
         updateCloudBadgeUI(true);
         if (showNotification) showToast('Live data synced from Cloud');
       } catch (err) {
+        cloudError = String(err && err.message || err);
         updateCloudBadgeUI(false);
       } finally {
         isSyncingCloud = false;
@@ -1866,7 +1869,25 @@
       }
     }
 
+    let cloudState = null, cloudError = '';
+    function showCloudStatus() {
+      const el = document.getElementById('cloudStatusText'); if (!el) return;
+      const url = appData.cloudUrl;
+      let text = 'ချိတ်ဆက်နေပါသည်...';
+      if (!url) text = 'Firebase URL မထည့်ရသေးပါ (အဝါစက်)';
+      else if (cloudState === true) text = 'ချိတ်ဆက်ပြီးပါပြီ (အစိမ်းစက်)';
+      else if (cloudState === false) {
+        if (/console\.firebase\.google/.test(url)) text = 'URL မှားနေပါသည်။ Console လိပ်စာမဟုတ်ဘဲ Realtime Database ရဲ့ URL (…firebaseio.com သို့ …firebasedatabase.app) ကို ထည့်ပါ။';
+        else if (/ 40[13]$/.test(cloudError)) text = 'Firebase က ခွင့်မပြုပါ။ Realtime Database > Rules ကို စစ်ပြီး Publish နှိပ်ပါ။';
+        else if (/ 404$/.test(cloudError)) text = 'ဒီ URL မှာ Database မတွေ့ပါ။ URL ကို ပြန်ကူးထည့်ပါ။';
+        else if (/fetch|network|load failed/i.test(cloudError)) text = 'Server ကို မရောက်ပါ။ Internet နှင့် URL ကို စစ်ပါ။';
+        else text = 'ချိတ်ဆက်မရပါ။';
+        text += ' [' + cloudError + ']';
+      }
+      el.textContent = text;
+    }
     function updateCloudBadgeUI(online) {
+      cloudState = online; setTimeout(showCloudStatus, 0);
       const dot = document.getElementById('dotCloud'); if (!dot) return;
       if (!appData.cloudUrl) { dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-1 right-1'; return; }
       dot.className = online ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1 animate-pulse' : 'w-1.5 h-1.5 rounded-full bg-rose-400 absolute top-1 right-1';
